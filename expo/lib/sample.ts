@@ -23,7 +23,7 @@ export function emptyState(): AppState {
     pools: {},
     rules: DEFAULT_RULES,
     ruleOverrides: {},
-    settings: { groupingMode: "classSubject", autoAssignSubjects: true, lastPoolKey: null, batchSize: 1, sample: false },
+    settings: { groupingMode: "classSubject", autoAssignSubjects: true, lastPoolKey: null, batchSize: 1, sample: false, themeMode: "system", accent: "lavagna" },
     staging: null,
   };
 }
@@ -96,7 +96,9 @@ export function createSampleState(now: number): AppState {
   };
   const pools: Record<string, PoolState> = {};
   const start = (classId: string, subjectId: string, cycleNumber: number, daysAgo: number) => {
-    pools[poolKey(classId, subjectId)] = { cycleNumber, cycleStartedAt: moment(daysAgo, 8, 0), resets: {} };
+    const cycleStartedAt = moment(daysAgo, 8, 0);
+    const closed = Array.from({ length: cycleNumber - 1 }, (_, i) => ({ cycleNumber: i + 1, closedAt: cycleStartedAt, resets: {} }));
+    pools[poolKey(classId, subjectId)] = { cycleNumber, cycleStartedAt, resets: {}, closed };
   };
 
   // 3A · Matematica: a first round done, the second under way, one call already made today.

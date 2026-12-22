@@ -6,18 +6,18 @@ import { SheetScreen } from "@/components/app/SheetScreen";
 import { Token } from "@/components/app/Token";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
 import { formatDay, formatDayIndex } from "@/lib/dates";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import { poolLabel, poolView } from "@/lib/selectors";
-import { isAbsentToday, markCalled, resetStudent, restore, snapshot, toggleAbsentToday, unmarkCalled, useAppState } from "@/lib/store";
+import { isAbsentToday, markCalled, resetStudent, toggleAbsentToday, unmarkCalled, useAppState } from "@/lib/store";
+import { useUndoable } from "@/lib/undo";
 
 /** One student in one list: where they stand in the round, and the corrections a teacher makes by hand. */
 export default function StudentSheet() {
   const { pool, id } = useLocalSearchParams<{ pool: string; id: string }>();
   const state = useAppState();
   const { t } = useTranslation();
-  const toast = useToast();
+  const undoable = useUndoable();
   const now = Date.now();
   const view = pool ? poolView(state, pool, now) : null;
   const row = view?.rows.find((r) => r.student.id === id);
@@ -43,10 +43,8 @@ export default function StudentSheet() {
           : t("student.state.paused", { when: status.availableOn === null ? "" : formatDayIndex(status.availableOn, now) });
 
   const run = (action: () => void, message: TranslationKey) => {
-    const previous = snapshot();
-    action();
+    undoable(action, () => t(message, { name: student.name }));
     router.back();
-    toast.show({ message: t(message, { name: student.name }), action: { label: t("common.undo"), onPress: () => restore(previous) } });
   };
 
   return (

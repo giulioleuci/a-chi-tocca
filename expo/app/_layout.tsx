@@ -5,9 +5,9 @@ import { PlaywriteITModerna_400Regular, useFonts } from "@expo-google-fonts/play
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { colorScheme, vars } from "nativewind";
+import { useLayoutEffect, useMemo } from "react";
+import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -20,16 +20,21 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useStackHeader } from "../lib/chrome";
 import { translate } from "../lib/i18n";
-import { useStoreReady } from "../lib/store";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { useSelected, useStoreReady } from "../lib/store";
+import { accentVariables, useAccent, useAppColorScheme, useNavigationTheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
-  documentElement: { classList: { toggle(token: string, force?: boolean): void } };
+  documentElement: {
+    classList: { toggle(token: string, force?: boolean): void };
+    style: { setProperty(name: string, value: string): void };
+  };
 };
 
 const userInterfaceStyle = Constants.expoConfig?.userInterfaceStyle ?? "light";
+// What "automatico" means: the phone's appearance, unless app.json pins one.
+const systemScheme = userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle;
 
 // A screen opened directly by a reload gets the home screen under it, so back works.
 // Resolved from existing routes: an anchor naming a missing route throws on launch.
@@ -68,6 +73,9 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const scheme = useAppColorScheme();
+  const accent = useAccent();
+  const themeMode = useSelected((state) => state.settings.themeMode);
+  const navigationTheme = useNavigationTheme();
   const entranceReady = useEntranceReady();
   const storeReady = useStoreReady();
   const header = useStackHeader();
@@ -75,16 +83,22 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ PlaywriteITModerna_400Regular });
 
   useLayoutEffect(() => {
-    // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
-    if (Platform.OS !== "web") return;
-    colorScheme.set(userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle);
-  }, []);
+    // The teacher's choice in Impostazioni; "automatico" follows the phone.
+    if (storeReady) colorScheme.set(themeMode === "system" ? systemScheme : themeMode);
+  }, [storeReady, themeMode]);
 
   useLayoutEffect(() => {
     // NativeWind's web store follows the OS while unpinned but only toggles <html>'s `dark` class from set().
     if (Platform.OS !== "web") return;
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
+
+  const accentVars = useMemo(() => accentVariables(accent, scheme), [accent, scheme]);
+  useLayoutEffect(() => {
+    // Sheets and menus can render outside the app's root on web, so the page itself carries the accent too.
+    if (Platform.OS !== "web") return;
+    for (const [name, value] of Object.entries(accentVars)) document.documentElement.style.setProperty(name, value);
+  }, [accentVars]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
   if (!entranceReady || !storeReady || (!fontsLoaded && !fontError)) return null;
@@ -96,7 +110,8 @@ export default function RootLayout() {
         <LovablePreviewErrorReporter>
           <LovablePreviewSafeArea>
             <LovableSimulatorGuard>
-              <ThemeProvider value={navigationThemes[scheme]}>
+              <ThemeProvider value={navigationTheme}>
+               <View style={[{ flex: 1 }, vars(accentVars)]}>
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
@@ -111,6 +126,7 @@ export default function RootLayout() {
                   >
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="regole" options={{ headerShown: true, title: translate("rules.title") }} />
+                    <Stack.Screen name="giro" options={{ headerShown: true, title: translate("cycles.title") }} />
                     <Stack.Screen name="studente" options={{ ...sheet, title: translate("student.sheetTitle") }} />
                     <Stack.Screen name="conferma" options={{ ...sheet, title: translate("confirm.title") }} />
                     <Stack.Screen name="classe-form" options={{ ...sheet, title: translate("classForm.title") }} />
@@ -120,6 +136,7 @@ export default function RootLayout() {
                   </Stack>
                 </ExpandHost>
                 <ToastHost />
+               </View>
               </ThemeProvider>
             </LovableSimulatorGuard>
           </LovablePreviewSafeArea>

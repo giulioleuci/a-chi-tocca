@@ -8,16 +8,67 @@ import { useToast } from "@/components/ui/Toast";
 import { openBackupFile } from "@/lib/backup";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import { listPools, poolLabel } from "@/lib/selectors";
-import { clearPoolHistory, clearSampleData, deleteClass, importBackup, newCycle, useAppState } from "@/lib/store";
+import { clearPoolHistory, clearSampleData, deleteClass, importBackup, useAppState } from "@/lib/store";
 
-type Action = "newCycle" | "clearSample" | "deleteClass" | "clearHistory" | "restore";
+interface Params {
+  pool?: string;
+  id?: string;
+}
 
-const copy: Record<Action, { title: TranslationKey; body: TranslationKey; action: TranslationKey; destructive: boolean }> = {
-  newCycle: { title: "confirm.newCycle.title", body: "confirm.newCycle.body", action: "confirm.newCycle.action", destructive: false },
-  clearSample: { title: "confirm.clearSample.title", body: "confirm.clearSample.body", action: "confirm.clearSample.action", destructive: true },
-  deleteClass: { title: "confirm.deleteClass.title", body: "confirm.deleteClass.body", action: "confirm.deleteClass.action", destructive: true },
-  clearHistory: { title: "confirm.clearHistory.title", body: "confirm.clearHistory.body", action: "confirm.clearHistory.action", destructive: true },
-  restore: { title: "confirm.restore.title", body: "confirm.restore.body", action: "confirm.restore.action", destructive: false },
+interface Confirmation {
+  title: TranslationKey;
+  body: TranslationKey;
+  action: TranslationKey;
+  destructive: boolean;
+  /** Does it. Returns a message to show afterwards, or false when the person backed out. */
+  run: (params: Params) => Promise<TranslationKey | false | void> | void;
+}
+
+async function restoreBackup(): Promise<TranslationKey | false> {
+  let content: string | null;
+  try {
+    content = await openBackupFile();
+  } catch {
+    content = "";
+  }
+  if (content === null) return false;
+  return importBackup(content) ? "toast.imported" : "toast.importFailed";
+}
+
+// The rare actions that cannot be taken back. Everything else happens at once with Undo.
+const confirmations: Record<string, Confirmation> = {
+  clearSample: {
+    title: "confirm.clearSample.title",
+    body: "confirm.clearSample.body",
+    action: "confirm.clearSample.action",
+    destructive: true,
+    run: clearSampleData,
+  },
+  deleteClass: {
+    title: "confirm.deleteClass.title",
+    body: "confirm.deleteClass.body",
+    action: "confirm.deleteClass.action",
+    destructive: true,
+    run: ({ id }) => {
+      if (id) deleteClass(id);
+    },
+  },
+  clearHistory: {
+    title: "confirm.clearHistory.title",
+    body: "confirm.clearHistory.body",
+    action: "confirm.clearHistory.action",
+    destructive: true,
+    run: ({ pool }) => {
+      if (pool) clearPoolHistory(pool);
+    },
+  },
+  restore: {
+    title: "confirm.restore.title",
+    body: "confirm.restore.body",
+    action: "confirm.restore.action",
+    destructive: false,
+    run: restoreBackup,
+  },
 };
 
 /** Asks once before a rare action that cannot be taken back. */
@@ -26,27 +77,14 @@ export default function ConfirmSheet() {
   const state = useAppState();
   const { t } = useTranslation();
   const toast = useToast();
-  const action: Action = params.action in copy ? (params.action as Action) : "newCycle";
-  const text = copy[action];
+  const text = confirmations[params.action] ?? confirmations.restore;
   const pool = listPools(state).find((p) => p.key === params.pool);
   const name = pool ? poolLabel(pool) : (state.classes.find((c) => c.id === params.id)?.name ?? "");
 
   async function confirm() {
-    if (action === "newCycle" && params.pool) newCycle(params.pool);
-    else if (action === "clearHistory" && params.pool) clearPoolHistory(params.pool);
-    else if (action === "clearSample") clearSampleData();
-    else if (action === "deleteClass" && params.id) deleteClass(params.id);
-    else if (action === "restore") {
-      let content: string | null = null;
-      try {
-        content = await openBackupFile();
-      } catch {
-        content = "";
-      }
-      if (content === null) return;
-      const ok = importBackup(content);
-      toast.show({ message: t(ok ? "toast.imported" : "toast.importFailed") });
-    }
+    const message = await text.run(params);
+    if (message === false) return;
+    if (message) toast.show({ message: t(message) });
     router.back();
   }
 

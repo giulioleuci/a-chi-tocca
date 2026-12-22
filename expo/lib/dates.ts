@@ -21,3 +21,8 @@ export function formatDayIndex(day: number, now: number): string {
   if (diff === 1) return translate("date.tomorrow");
   return new Date(day * DAY_MS).toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
+
+/** A short date without the weekday, such as "14 dic". */
+export function formatDate(timestamp: number): string {
+  return new Date(timestamp).toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+}

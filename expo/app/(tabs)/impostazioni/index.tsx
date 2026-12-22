@@ -1,16 +1,17 @@
 import { router } from "expo-router";
 import { ScrollView, Text as RNText, View } from "react-native";
 
+import { AppearanceSettings } from "@/components/app/AppearanceSettings";
+import { GroupingSwitch } from "@/components/app/GroupingSwitch";
 import { Cell, Row, SectionTitle } from "@/components/app/List";
-import { SegmentedControl, Toggle } from "@/components/native";
+import { Toggle } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { saveBackupFile } from "@/lib/backup";
 import { useTabBottomPadding } from "@/lib/chrome";
-import type { GroupingMode } from "@/lib/domain/types";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
-import { exportBackup, setAutoAssignSubjects, setGroupingMode, useAppState } from "@/lib/store";
+import { exportBackup, setAutoAssignSubjects, useAppState } from "@/lib/store";
 import { chalkFont, space, useThemeColors } from "@/lib/theme";
 
 export default function SettingsScreen() {
@@ -36,15 +37,11 @@ export default function SettingsScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.item, paddingBottom: bottom }}
     >
-      <SectionTitle>{t("settings.lists")}</SectionTitle>
-      <SegmentedControl<GroupingMode>
-        options={[
-          { label: t("grouping.classSubject"), value: "classSubject" },
-          { label: t("grouping.classOnly"), value: "classOnly" },
-        ]}
-        value={state.settings.groupingMode}
-        onChange={setGroupingMode}
-      />
+      <SectionTitle>{t("settings.appearance")}</SectionTitle>
+      <AppearanceSettings />
+
+      <SectionTitle className="mt-group">{t("settings.lists")}</SectionTitle>
+      <GroupingSwitch />
       <Text className="mb-item ml-inset mt-stack text-[15px] text-muted-foreground">{t("grouping.hint")}</Text>
       <Cell>
         <Toggle

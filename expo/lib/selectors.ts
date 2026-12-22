@@ -1,6 +1,7 @@
+import { listCycles, newPool, nextCycleNumber, switchCycle, type CycleSummary } from "./domain/cycles";
 import { computeStatuses, dayIndex, resolveCycle, type CycleState, type StudentStatus } from "./domain/extraction";
 import { parsePoolKey, poolKey, resolveRules } from "./domain/rules";
-import type { AppState, ExtractionHistoryEntity, RuleConfig, StudentEntity } from "./domain/types";
+import type { AppState, ExtractionHistoryEntity, PoolState, RuleConfig, StudentEntity } from "./domain/types";
 
 export interface PoolInfo {
   key: string;
@@ -63,11 +64,21 @@ export function poolRules(state: AppState, key: string): RuleConfig {
   return resolveRules(state.rules, state.ruleOverrides, classId, subjectId);
 }
 
-/** The list's round as of `now`: an expired round already reads as the next one. */
-export function poolCycle(state: AppState, key: string, now: number): CycleState & { resets: Record<string, number> } {
-  const saved = state.pools[key] ?? { cycleNumber: 1, cycleStartedAt: now, resets: {} };
-  const { cycle, expired } = resolveCycle(saved, poolRules(state, key), now);
-  return { ...cycle, resets: expired ? {} : saved.resets };
+/** The list's rounds as of `now`: an expired round is already closed and the next one in progress. */
+export function poolState(state: AppState, key: string, now: number): PoolState {
+  const saved = state.pools[key] ?? newPool(now);
+  if (!resolveCycle(saved, poolRules(state, key), now).expired) return saved;
+  const history = poolHistory(state, key);
+  return switchCycle(saved, nextCycleNumber(saved, history), history, now);
+}
+
+export function poolCycles(state: AppState, key: string, now: number): CycleSummary[] {
+  return listCycles(poolState(state, key, now), poolHistory(state, key));
+}
+
+/** The list the teacher last worked on, or the first one. */
+export function currentPoolKey(state: AppState, pools: PoolInfo[] = listPools(state)): string | null {
+  return pools.find((p) => p.key === state.settings.lastPoolKey)?.key ?? pools[0]?.key ?? null;
 }
 
 /** Position in the class register: the alphabetical order of the class. */
@@ -98,8 +109,8 @@ export function poolView(state: AppState, key: string, now: number): PoolView | 
   const members = poolMembers(state, key);
   const history = poolHistory(state, key);
   const rules = poolRules(state, key);
-  const { resets, ...cycle } = poolCycle(state, key, now);
-  const statuses = computeStatuses({ studentIds: members.map((s) => s.id), history, rules, cycle, resets, now });
+  const cycle = poolState(state, key, now);
+  const statuses = computeStatuses({ studentIds: members.map((s) => s.id), history, rules, cycle, resets: cycle.resets, now });
   const numbers = registerNumbers(state, info.classId);
   const rows = members.map((student, i) => ({ student, number: numbers.get(student.id) ?? i + 1, status: statuses[i] }));
   const today = dayIndex(now);

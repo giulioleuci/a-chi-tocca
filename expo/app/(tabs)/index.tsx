@@ -5,41 +5,41 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Board } from "@/components/app/Board";
+import { GroupingSwitch } from "@/components/app/GroupingSwitch";
 import { Cell, Row, SectionTitle } from "@/components/app/List";
 import { PoolPicker } from "@/components/app/PoolPicker";
 import { Token } from "@/components/app/Token";
-import { EmptyState, SegmentedControl, Stepper } from "@/components/native";
+import { EmptyState, Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useEdgeBottomPadding } from "@/lib/chrome";
 import type { DrawResult } from "@/lib/domain/extraction";
-import type { GroupingMode } from "@/lib/domain/types";
 import { impact, success, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { useReduceMotion } from "@/lib/motion";
-import { listPools, poolView, type PoolRow } from "@/lib/selectors";
+import { currentPoolKey, listPools, poolView, type PoolRow } from "@/lib/selectors";
 import {
   absentStaged,
   cancelStaging,
+  closeCycle,
   draw,
   replaceStaged,
-  restore,
   saveAllStaged,
   saveStaged,
   selectPool,
   setBatchSize,
-  setGroupingMode,
-  snapshot,
   useAppState,
 } from "@/lib/store";
 import { space } from "@/lib/theme";
+import { useUndoable } from "@/lib/undo";
 
 export default function DrawScreen() {
   const state = useAppState();
   const { t } = useTranslation();
   const toast = useToast();
+  const undoable = useUndoable();
   const insets = useSafeAreaInsets();
   const bottom = useEdgeBottomPadding();
   const reduceMotion = useReduceMotion();
@@ -51,7 +51,7 @@ export default function DrawScreen() {
 
   const now = Date.now();
   const pools = useMemo(() => listPools(state), [state]);
-  const key = pools.find((p) => p.key === state.settings.lastPoolKey)?.key ?? pools[0]?.key ?? null;
+  const key = currentPoolKey(state, pools);
   const view = key ? poolView(state, key, now) : null;
   const staging = state.staging && state.staging.poolKey === key ? state.staging : null;
   const staged = (staging?.slots ?? []).flatMap((slot) => {
@@ -60,8 +60,6 @@ export default function DrawScreen() {
   });
   const total = view?.rows.length ?? 0;
   const count = Math.max(1, Math.min(state.settings.batchSize, Math.max(1, total)));
-
-  const undo = (previous: ReturnType<typeof snapshot>) => ({ label: t("common.undo"), onPress: () => restore(previous) });
 
   function announce(result: DrawResult) {
     const w = result.warnings;
@@ -103,16 +101,12 @@ export default function DrawScreen() {
   }
 
   function onSave(row: PoolRow) {
-    const previous = snapshot();
-    saveStaged(row.student.id);
+    undoable(() => saveStaged(row.student.id), () => t("toast.saved", { name: row.student.name }));
     impact();
-    toast.show({ message: t("toast.saved", { name: row.student.name }), action: undo(previous) });
   }
 
   function onAbsent(row: PoolRow) {
-    const previous = snapshot();
-    absentStaged(row.student.id);
-    toast.show({ message: t("toast.absent", { name: row.student.name }), action: undo(previous) });
+    undoable(() => absentStaged(row.student.id), () => t("toast.absent", { name: row.student.name }));
   }
 
   function onReplace(row: PoolRow) {
@@ -121,11 +115,13 @@ export default function DrawScreen() {
   }
 
   function onSaveAll() {
-    const previous = snapshot();
     const n = staged.length;
-    saveAllStaged();
+    undoable(saveAllStaged, () => t("toast.savedAll", { n }));
     success();
-    toast.show({ message: t("toast.savedAll", { n }), action: undo(previous) });
+  }
+
+  function onCloseCycle(poolKey: string, n: number) {
+    undoable(() => closeCycle(poolKey), (next) => t("toast.cycleClosed", { n, next }));
   }
 
   if (pools.length === 0) {
@@ -230,9 +226,9 @@ export default function DrawScreen() {
             <Row
               first
               last={false}
-              title={t("draw.newCycle")}
-              chevron
-              onPress={() => router.push({ pathname: "/conferma", params: { action: "newCycle", pool: key } })}
+              title={t("cycles.close")}
+              value={t("draw.cycle", { n: view.cycle.cycleNumber })}
+              onPress={() => onCloseCycle(key, view.cycle.cycleNumber)}
             />
             <Row first={false} last title={t("draw.listRules")} chevron onPress={() => router.push({ pathname: "/regole", params: { scope: key } })} />
           </View>
@@ -240,14 +236,7 @@ export default function DrawScreen() {
 
         <View className="mt-group">
           <SectionTitle>{t("draw.lists")}</SectionTitle>
-          <SegmentedControl<GroupingMode>
-            options={[
-              { label: t("grouping.classSubject"), value: "classSubject" },
-              { label: t("grouping.classOnly"), value: "classOnly" },
-            ]}
-            value={state.settings.groupingMode}
-            onChange={setGroupingMode}
-          />
+          <GroupingSwitch />
         </View>
 
         {state.settings.sample ? (

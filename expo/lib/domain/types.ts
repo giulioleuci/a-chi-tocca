@@ -1,6 +1,9 @@
 export type HistoryStatus = "CONFIRMED" | "ABSENT" | "REPLACED";
 export type FairnessMode = "strict" | "weighted" | "pure";
 export type GroupingMode = "classSubject" | "classOnly";
+export type ThemeMode = "system" | "light" | "dark";
+export const ACCENT_IDS = ["lavagna", "ardesia", "oltremare", "prugna", "terracotta", "grafite"] as const;
+export type AccentId = (typeof ACCENT_IDS)[number];
 
 export interface ClassEntity {
   id: string;
@@ -52,11 +55,19 @@ export interface RuleConfig {
   preventConsecutiveDays: boolean;
 }
 
+/** A round that was closed: its calls stay in the log and it can be reopened. */
+export interface ClosedCycle {
+  cycleNumber: number;
+  closedAt: number;
+  resets: Record<string, number>;
+}
+
 export interface PoolState {
   cycleNumber: number;
   cycleStartedAt: number;
   /** Per student: calls before this moment no longer count in the round or the pause. */
   resets: Record<string, number>;
+  closed: ClosedCycle[];
 }
 
 export interface StagedSlot {
@@ -79,6 +90,8 @@ export interface Settings {
   batchSize: number;
   /** True while the app still holds the example data. */
   sample: boolean;
+  themeMode: ThemeMode;
+  accent: AccentId;
 }
 
 export interface AppState {

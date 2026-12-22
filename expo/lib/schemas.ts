@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ACCENT_IDS } from "./domain/types";
+
 // Messages are translation keys from lib/language/it.json.
 export const nameSchema = z.string().trim().min(1, "error.nameRequired").max(60, "error.nameTooLong");
 
@@ -64,7 +66,15 @@ export const appStateSchema = z.object({
   ),
   pools: z.record(
     z.string(),
-    z.object({ cycleNumber: z.number().int(), cycleStartedAt: z.number(), resets: z.record(z.string(), z.number()) }),
+    z.object({
+      cycleNumber: z.number().int(),
+      cycleStartedAt: z.number(),
+      resets: z.record(z.string(), z.number()),
+      // Absent in data saved before rounds could be closed and reopened.
+      closed: z
+        .array(z.object({ cycleNumber: z.number().int(), closedAt: z.number(), resets: z.record(z.string(), z.number()) }))
+        .default([]),
+    }),
   ),
   rules: ruleSchema,
   ruleOverrides: z.record(z.string(), ruleSchema.partial()),
@@ -74,6 +84,8 @@ export const appStateSchema = z.object({
     lastPoolKey: z.string().nullable(),
     batchSize: z.number().int().min(1),
     sample: z.boolean(),
+    themeMode: z.enum(["system", "light", "dark"]).default("system"),
+    accent: z.enum(ACCENT_IDS).default("lavagna"),
   }),
   staging: z
     .object({

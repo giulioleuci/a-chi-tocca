@@ -34,6 +34,8 @@ export interface PoolInput {
   cycle: CycleState;
   resets: Readonly<Record<string, number>>;
   now: number;
+  /** The number a new round takes; it skips the numbers of closed rounds. Defaults to the next one. */
+  nextCycleNumber?: number;
 }
 
 export type DrawWarning = "EMPTY_POOL" | "NOT_ENOUGH" | "COOLDOWN_FALLBACK" | "NEW_CYCLE" | "CYCLE_EXPIRED";
@@ -60,10 +62,15 @@ export interface DrawOptions {
 }
 
 /** Starts the next round when the automatic reset interval has passed. */
-export function resolveCycle(cycle: CycleState, rules: RuleConfig, now: number): { cycle: CycleState; expired: boolean } {
+export function resolveCycle(
+  cycle: CycleState,
+  rules: RuleConfig,
+  now: number,
+  next = cycle.cycleNumber + 1,
+): { cycle: CycleState; expired: boolean } {
   if (rules.autoResetEnabled && rules.autoResetDays > 0) {
     if (dayIndex(now) - dayIndex(cycle.cycleStartedAt) >= rules.autoResetDays) {
-      return { cycle: { cycleNumber: cycle.cycleNumber + 1, cycleStartedAt: now }, expired: true };
+      return { cycle: { cycleNumber: next, cycleStartedAt: now }, expired: true };
     }
   }
   return { cycle, expired: false };
@@ -154,7 +161,8 @@ export function drawStudents(input: PoolInput, count: number, options: DrawOptio
   const exclude = new Set(options.exclude ?? []);
   const allowNewCycle = options.allowNewCycle ?? true;
   const warnings: DrawWarning[] = [];
-  const resolved = resolveCycle(input.cycle, input.rules, input.now);
+  const next = (c: CycleState) => Math.max(c.cycleNumber + 1, input.nextCycleNumber ?? 0);
+  const resolved = resolveCycle(input.cycle, input.rules, input.now, next(input.cycle));
   let cycle = resolved.cycle;
   if (resolved.expired) warnings.push("CYCLE_EXPIRED");
 
@@ -170,7 +178,7 @@ export function drawStudents(input: PoolInput, count: number, options: DrawOptio
   const paused = candidates.some((s) => s.state === "cooldown" || s.state === "consecutive");
   const finished = candidates.some((s) => s.state === "completed");
   if (allowNewCycle && noneFree && !paused && finished) {
-    cycle = { cycleNumber: cycle.cycleNumber + 1, cycleStartedAt: input.now };
+    cycle = { cycleNumber: next(cycle), cycleStartedAt: input.now };
     warnings.push("NEW_CYCLE");
     candidates = candidatesIn(cycle);
   }
