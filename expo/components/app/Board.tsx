@@ -11,9 +11,9 @@ import { chalkFont, radius, space, useThemeColors } from "@/lib/theme";
 import { Token } from "./Token";
 
 interface BoardProps {
-  /** The list picker, laid across the top of the board. */
+  /** The board's top line: the list's name and the way home. */
   picker: ReactNode;
-  /** The list's active rounds, under the list picker. */
+  /** The list's active rounds, under the top line. */
   cycles: ReactNode;
   view: PoolView | null;
   staged: { row: PoolRow; fallback: boolean }[];

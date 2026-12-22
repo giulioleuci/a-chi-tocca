@@ -1,9 +1,11 @@
 {
   "app.name": "A chi tocca",
-  "tab.draw": "Estrai",
+  "tab.home": "Home",
+  "home.lists": "Le tue liste",
+  "home.listDetail": "{{cycle}} · {{done}} di {{total}} chiamati",
+  "home.back": "Torna alla home",
   "tab.classes": "Classi",
   "tab.history": "Storico",
-  "tab.settings": "Impostazioni",
   "common.save": "Salva",
   "common.cancel": "Annulla",
   "common.undo": "Annulla",

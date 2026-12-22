@@ -125,6 +125,8 @@ export default function RootLayout() {
                     }}
                   >
                     <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="estrai" />
+                    <Stack.Screen name="impostazioni" options={{ headerShown: true, title: translate("settings.title") }} />
                     <Stack.Screen name="regole" options={{ headerShown: true, title: translate("rules.title") }} />
                     <Stack.Screen name="giro" options={{ headerShown: true, title: translate("cycles.title") }} />
                     <Stack.Screen name="gruppi" options={{ headerShown: true, title: translate("groups.title") }} />
