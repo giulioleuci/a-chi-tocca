@@ -80,23 +80,22 @@ export default function CycleScreen() {
         contentContainerStyle={{ paddingTop: space.margin, paddingBottom: bottom }}
         ListHeaderComponent={
           <View className="gap-stack" style={{ ...readable, paddingHorizontal: space.margin }}>
-            <Text className="text-[15px] text-muted-foreground">{poolLabel(info)}</Text>
+            <Text className="text-sm text-muted-foreground">{poolLabel(info)}</Text>
             <Text accessibilityRole="header" className="text-[22px] font-bold text-foreground">
               {status}
             </Text>
-            <Text className="text-[17px] text-foreground">{cycleDetail(cycle)}</Text>
+            <Text className="text-base text-foreground">{cycleDetail(cycle)}</Text>
             {excluded.length > 0 ? (
-              <Text className="text-[15px] text-muted-foreground">{t("cycles.excluded", { names: excluded.join(", ") })}</Text>
+              <Text className="text-sm text-muted-foreground">{t("cycles.excluded", { names: excluded.join(", ") })}</Text>
             ) : null}
             <View className="mt-stack gap-stack">
               {!cycle.active ? (
-                <Button className="min-h-[52px]" onPress={() => leave(() => reopenCycle(key, number), "toast.cycleReopened")}>
+                <Button onPress={() => leave(() => reopenCycle(key, number), "toast.cycleReopened")}>
                   {t("cycles.reopen")}
                 </Button>
               ) : null}
               {cycle.active && !cycle.current ? (
                 <Button
-                  className="min-h-[52px]"
                   onPress={() => {
                     selectCycle(key, number);
                     router.back();
@@ -111,13 +110,13 @@ export default function CycleScreen() {
                 </Button>
               ) : null}
             </View>
-            <Text className="text-[15px] text-muted-foreground">
+            <Text className="text-sm text-muted-foreground">
               {t(cycle.current ? "cycles.currentHint" : cycle.active ? "cycles.activeHint" : "cycles.closedHint")}
             </Text>
           </View>
         }
         ListEmptyComponent={
-          <Text className="px-margin pt-group text-center text-[15px] text-muted-foreground">{t("cycles.empty")}</Text>
+          <Text className="px-margin pt-group text-center text-sm text-muted-foreground">{t("cycles.empty")}</Text>
         }
         renderItem={({ item }) => <LogRow item={item} />}
       />

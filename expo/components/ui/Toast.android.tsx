@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import { tick } from "@/lib/haptics";
+import { translate } from "@/lib/i18n";
 import { useMaterial } from "@/lib/material";
 import { project, tempo, useReduceMotion } from "@/lib/motion";
 import { space, useThemeColors } from "@/lib/theme";
@@ -181,7 +182,7 @@ function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarP
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(
-      item.action ? `${item.message}. ${item.action.label} available.` : item.message,
+      item.action ? `${item.message}. ${translate("toast.actionAvailable", { action: item.action.label })}` : item.message,
     );
     if (reduceMotion) fade.value = withTiming(1, { duration: 150, reduceMotion: ReduceMotion.Never });
     scheduleOnUI(run);

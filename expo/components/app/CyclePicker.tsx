@@ -1,12 +1,14 @@
 import { SymbolView } from "expo-symbols";
-import { Pressable, ScrollView, Text } from "react-native";
+import { Pressable, ScrollView } from "react-native";
 
+import { Text } from "@/components/ui/Text";
 import type { CycleSummary } from "@/lib/domain/cycles";
 import { tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
 import { cycleTitle } from "@/lib/log";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 interface CyclePickerProps {
   /** The list's active rounds. */
@@ -15,17 +17,16 @@ interface CyclePickerProps {
   onAdd: () => void;
 }
 
-/** The active rounds of a list, chalked on the blackboard: tap one to draw from it, or the plus to start another. */
+/** The active rounds of a list as filter chips: tap one to draw from it, or the plus to start another. */
 export function CyclePicker({ cycles, onSelect, onAdd }: CyclePickerProps) {
   const c = useThemeColors();
   const { t } = useTranslation();
-  const chip = { minHeight: 44, borderRadius: 22, justifyContent: "center", borderWidth: 1.5 } as const;
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="tablist"
-      contentContainerStyle={{ paddingHorizontal: space.margin, gap: space.stack }}
+      contentContainerStyle={{ gap: space.stack }}
       style={{ flexGrow: 0 }}
     >
       {cycles.map((cycle) => (
@@ -38,15 +39,10 @@ export function CyclePicker({ cycles, onSelect, onAdd }: CyclePickerProps) {
             tick();
             onSelect(cycle.cycleNumber);
           }}
-          className="active:opacity-80"
-          style={{
-            ...chip,
-            paddingHorizontal: 16,
-            borderColor: cycle.current ? c.chalkAccent : c.boardButton,
-            backgroundColor: cycle.current ? c.chalkAccent : "transparent",
-          }}
+          className={cn("min-h-[48px] justify-center rounded-control border px-inset active:opacity-80", cycle.current ? "border-transparent" : "border-border")}
+          style={cycle.current ? { backgroundColor: c.primaryContainer } : undefined}
         >
-          <Text style={{ fontSize: 15, fontWeight: cycle.current ? "700" : "500", color: cycle.current ? c.board : c.chalk }}>
+          <Text className="text-sm font-medium" style={{ color: cycle.current ? c.primaryContainerForeground : c.foreground }}>
             {cycleTitle(cycle)}
           </Text>
         </Pressable>
@@ -55,10 +51,9 @@ export function CyclePicker({ cycles, onSelect, onAdd }: CyclePickerProps) {
         accessibilityRole="button"
         accessibilityLabel={t("cycles.new")}
         onPress={onAdd}
-        className="active:opacity-80"
-        style={{ ...chip, minWidth: 44, alignItems: "center", borderColor: c.boardButton, backgroundColor: c.boardButton }}
+        className="min-h-[48px] min-w-[48px] items-center justify-center rounded-control border border-border active:opacity-80"
       >
-        <SymbolView {...symbolProps("plus")} size={20} tintColor={c.chalk} />
+        <SymbolView {...symbolProps("plus")} size={20} tintColor={c.primary} />
       </Pressable>
     </ScrollView>
   );

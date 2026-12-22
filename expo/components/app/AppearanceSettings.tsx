@@ -10,7 +10,7 @@ import { accents, useAccent, useThemeColors } from "@/lib/theme";
 
 import { Cell } from "./List";
 
-/** Light, dark or the phone's own appearance, and the colour of the blackboard and of the app's accent. */
+/** Light, dark or the phone's own appearance, and the app's colour. */
 export function AppearanceSettings() {
   const { t } = useTranslation();
   const c = useThemeColors();
@@ -30,8 +30,8 @@ export function AppearanceSettings() {
       />
       <Cell>
         <View className="flex-row items-center justify-between">
-          <Text className="text-[17px] text-foreground">{t("theme.color")}</Text>
-          <Text className="text-[15px] text-muted-foreground">{t(`theme.accent.${accent}`)}</Text>
+          <Text className="text-base text-foreground">{t("theme.color")}</Text>
+          <Text className="text-sm text-muted-foreground">{t(`theme.accent.${accent}`)}</Text>
         </View>
         <View accessibilityRole="radiogroup" className="mt-stack flex-row flex-wrap justify-between">
           {ACCENT_IDS.map((id) => {
@@ -46,10 +46,10 @@ export function AppearanceSettings() {
                   if (!selected) tick();
                   setAccent(id);
                 }}
-                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full active:opacity-70"
+                className="min-h-[48px] min-w-[48px] items-center justify-center rounded-full active:opacity-70"
                 style={{ borderWidth: 2, borderColor: selected ? c.foreground : "transparent" }}
               >
-                <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: accents[id].light.board }} />
+                <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: accents[id].seed }} />
               </Pressable>
             );
           })}

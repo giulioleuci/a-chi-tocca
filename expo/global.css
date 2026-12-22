@@ -2,41 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. A white ground with
-   blackboard green as the one colour; the board's own tones live in lib/theme.ts. */
+/* RGB channels so tailwind.config.ts can add alpha. These are the first paint only: the root layout sets every
+   one from lib/theme.ts, which mirrors them as hex. */
 @layer base {
   :root {
-    --background: 255 255 255;
-    --foreground: 20 32 27;
-    --card: 243 245 244;
-    --card-foreground: 20 32 27;
-    --primary: 30 91 70;
+    --background: 251 252 253;
+    --foreground: 25 28 30;
+    --card: 239 241 243;
+    --card-foreground: 25 28 30;
+    --primary: 30 106 80;
     --primary-foreground: 255 255 255;
-    --secondary: 236 238 237;
-    --secondary-foreground: 20 32 27;
-    --muted: 236 238 237;
-    --muted-foreground: 86 98 92;
-    --destructive: 196 40 28;
+    --secondary: 230 232 235;
+    --secondary-foreground: 25 28 30;
+    --muted: 230 232 235;
+    --muted-foreground: 68 73 78;
+    --destructive: 186 26 26;
     --destructive-foreground: 255 255 255;
-    --border: 225 229 227;
-    --input: 236 238 237;
+    --border: 196 199 203;
+    --input: 225 227 230;
   }
 
   .dark:root {
-    --background: 14 21 18;
-    --foreground: 241 245 243;
-    --card: 24 33 29;
-    --card-foreground: 241 245 243;
-    --primary: 127 209 174;
-    --primary-foreground: 11 31 23;
-    --secondary: 34 44 39;
-    --secondary-foreground: 241 245 243;
-    --muted: 34 44 39;
-    --muted-foreground: 163 175 169;
-    --destructive: 255 107 94;
-    --destructive-foreground: 26 5 3;
-    --border: 42 52 47;
-    --input: 34 44 39;
+    --background: 17 20 22;
+    --foreground: 225 227 229;
+    --card: 29 32 34;
+    --card-foreground: 225 227 229;
+    --primary: 141 213 181;
+    --primary-foreground: 0 56 40;
+    --secondary: 39 42 45;
+    --secondary-foreground: 225 227 229;
+    --muted: 39 42 45;
+    --muted-foreground: 195 199 203;
+    --destructive: 255 180 171;
+    --destructive-foreground: 105 0 5;
+    --border: 67 71 75;
+    --input: 50 53 56;
   }
 }
 

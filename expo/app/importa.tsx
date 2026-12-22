@@ -56,10 +56,10 @@ export default function ImportSheet() {
           )}
         />
       </Field>
-      <Text className="ml-inline text-[15px] text-muted-foreground">
+      <Text className="ml-inline text-sm text-muted-foreground">
         {found === 0 ? t("import.count_zero") : t(plural(found, "import.count_one", "import.count_other"), { n: found })}
       </Text>
-      <Button className="mt-stack min-h-[52px]" onPress={onSubmit}>
+      <Button className="mt-stack" onPress={onSubmit}>
         {t("import.action")}
       </Button>
     </SheetScreen>

@@ -23,17 +23,17 @@ export function StudentChip({ row, done, callsPerCycle = 1, onPress }: StudentCh
       accessibilityRole="button"
       accessibilityLabel={t("draw.studentLabel", { name: row.student.name, number: row.number })}
       onPress={onPress}
-      className="min-h-[44px] flex-row items-center gap-stack rounded-full bg-card py-1.5 pl-1.5 pr-4 active:bg-secondary"
+      className="min-h-[48px] flex-row items-center gap-stack rounded-control border border-border py-1.5 pl-2 pr-4 active:bg-secondary"
     >
       <Token number={row.number} tone={done ? "quiet" : "default"} />
       <Text
-        className={done ? "text-[15px] text-muted-foreground" : "text-[15px] text-foreground"}
+        className={done ? "text-sm text-muted-foreground" : "text-sm text-foreground"}
         style={done ? { textDecorationLine: "line-through" } : undefined}
       >
         {row.student.name}
       </Text>
       {callsPerCycle > 1 ? (
-        <Text className="text-[13px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+        <Text className="text-xs text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
           {`${row.status.callsInCycle}/${callsPerCycle}`}
         </Text>
       ) : null}

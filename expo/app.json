@@ -26,8 +26,6 @@
       "expo-router",
       "expo-asset",
       "expo-status-bar",
-      "expo-web-browser",
-      "expo-image",
       "expo-font"
     ],
     "android": {

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useTranslation } from "@/lib/i18n";
 import { optionalNameFormSchema } from "@/lib/schemas";
+import { poolState } from "@/lib/selectors";
 import { renameCycle, startCycle, useAppState } from "@/lib/store";
 
 /** Starts a new round in a list, or renames the round `n`. The name is optional. */
@@ -13,7 +14,7 @@ export default function CycleForm() {
   const { pool, n } = useLocalSearchParams<{ pool: string; n?: string }>();
   const state = useAppState();
   const { t } = useTranslation();
-  const current = n ? state.pools[pool]?.cycles.find((c) => c.cycleNumber === Number(n)) : undefined;
+  const current = n ? poolState(state, pool, Date.now()).cycles.find((c) => c.cycleNumber === Number(n)) : undefined;
   const form = useNameForm(
     current?.name ?? "",
     (name) => {
@@ -35,8 +36,8 @@ export default function CycleForm() {
         autoFocus
         autoCapitalize="sentences"
       />
-      <Text className="ml-inline text-[15px] text-muted-foreground">{t("cycleForm.hint")}</Text>
-      <Button className="mt-stack min-h-[52px]" onPress={form.submit}>
+      <Text className="ml-inline text-sm text-muted-foreground">{t("cycleForm.hint")}</Text>
+      <Button className="mt-stack" onPress={form.submit}>
         {t(current ? "common.save" : "cycleForm.create")}
       </Button>
     </SheetScreen>

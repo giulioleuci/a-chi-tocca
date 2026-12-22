@@ -43,9 +43,12 @@ export default function ClassForm() {
       {subjects.length > 0 ? (
         <SubjectToggles title={t("classForm.subjects")} subjects={subjects} selected={selected} onChange={setSelected} />
       ) : (
-        <Text className="ml-inline text-[15px] text-muted-foreground">{t("classForm.noSubjects")}</Text>
+        <Text className="ml-inline text-sm text-muted-foreground">{t("classForm.noSubjects")}</Text>
       )}
-      <Button className="mt-stack min-h-[52px]" onPress={form.submit}>
+      <Button variant="ghost" onPress={() => router.push("/materia-form")}>
+        {t("classes.newSubject")}
+      </Button>
+      <Button className="mt-stack" onPress={form.submit}>
         {t("common.save")}
       </Button>
     </SheetScreen>

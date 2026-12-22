@@ -4,15 +4,15 @@ import { useThemeColors } from "@/lib/theme";
 
 interface TokenProps {
   number: number;
-  /** board: yellow chalk on the blackboard; quiet: for a student whose round is done. */
-  tone?: "default" | "board" | "quiet";
+  /** onContainer: on the drawn student's card; quiet: for a student whose round is done. */
+  tone?: "default" | "onContainer" | "quiet";
   size?: number;
 }
 
-/** A student's place in the class register, as the numbered token teachers draw from a bag. */
+/** A student's place in the class register. */
 export function Token({ number, tone = "default", size = 32 }: TokenProps) {
   const c = useThemeColors();
-  const color = tone === "board" ? c.chalkAccent : tone === "quiet" ? c.mutedForeground : c.primary;
+  const color = tone === "onContainer" ? c.primaryContainerForeground : tone === "quiet" ? c.mutedForeground : c.primary;
   return (
     <View
       accessibilityElementsHidden

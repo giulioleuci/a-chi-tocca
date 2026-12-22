@@ -127,8 +127,8 @@ export default function HistoryScreen() {
       }
       ListEmptyComponent={
         <View className="px-margin pt-pause">
-          <Text className="text-center text-[17px] font-semibold text-foreground">{t("history.empty")}</Text>
-          <Text className="mt-inline text-center text-[15px] text-muted-foreground">{t("history.emptyHint")}</Text>
+          <Text className="text-center text-base font-semibold text-foreground">{t("history.empty")}</Text>
+          <Text className="mt-inline text-center text-sm text-muted-foreground">{t("history.emptyHint")}</Text>
         </View>
       }
       ListFooterComponent={

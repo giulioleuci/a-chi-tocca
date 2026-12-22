@@ -14,7 +14,7 @@ Funziona su telefoni e tablet Android e su iPhone, **senza internet**: classi, s
 
 | Estrazione | Studente estratto | Gruppi casuali |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/estrai.png" width="240" alt="La lavagna di una lista, con i suoi giri e gli studenti da chiamare"> | <img src="docs/screenshots/estratto.png" width="240" alt="Uno studente estratto, con i pulsanti Salva chiamata, Sostituisci, Assente e Giustifica"> | <img src="docs/screenshots/gruppi.png" width="240" alt="La classe divisa in gruppi casuali da tre studenti"> |
+| <img src="docs/screenshots/estrai.png" width="240" alt="La pagina di estrazione di una lista, con i suoi giri e il pulsante Estrai"> | <img src="docs/screenshots/estratto.png" width="240" alt="Uno studente estratto, con il nome in grande e i pulsanti Salva chiamata, Sostituisci, Assente e Giustifica"> | <img src="docs/screenshots/gruppi.png" width="240" alt="La classe divisa in gruppi casuali da tre studenti"> |
 
 | Chi manca da più tempo | Giri | Impostazioni |
 | :---: | :---: | :---: |
@@ -30,6 +30,7 @@ La barra in basso porta a **Home**, **Classi** e **Storico** e resta visibile in
 - Ogni studente estratto si può **salvare** come chiamato, **sostituire**, segnare **assente** o **giustificare**.
 - Uno studente si può **escludere sempre da un giro** (per esempio perché ha un'interrogazione programmata): in quel giro non viene mai estratto, finché non lo si riammette.
 - **Volontari**: se uno studente si offre, la chiamata si registra senza sorteggio e compare nello storico come «Volontario».
+- Il nome estratto compare in grande, da leggere insieme alla classe, e TalkBack lo pronuncia.
 - Le azioni di tutti i giorni si annullano con un tocco.
 
 ### Giri
@@ -59,7 +60,7 @@ Divide la lista in gruppi a sorte, scegliendo il numero massimo di studenti per 
 - Ciò che ha chiamate nello storico non viene mai cancellato davvero, così lo storico resta leggibile.
 
 ### Aspetto e backup
-- Tema automatico, chiaro o scuro, e sei colori.
+- Aspetto Android standard (Material 3): tema automatico, chiaro o scuro, e sei colori.
 - Backup in un file che si salva e si ripristina a mano.
 
 ## Privacy
@@ -80,7 +81,7 @@ expo/
   lib/domain/     regole di estrazione, giri, gruppi e attesa (TypeScript puro, con i test)
   lib/store/      dati dell'app e salvataggio sul dispositivo
   lib/language/   testi in italiano
-docs/screenshots/ schermate di questo README
+docs/screenshots/ schermate di questo README, rigenerate con docs/screenshots.sh
 ```
 
 ## Sviluppo
@@ -94,6 +95,8 @@ bun run dev        # apre l'app nel browser
 bun run android    # apre l'app su un emulatore o un telefono Android
 bun test           # test delle regole
 ```
+
+Dopo una modifica visibile, con l'app installata su un emulatore Android, `docs/screenshots.sh` rifà le schermate (cancella i dati dell'app sull'emulatore e riparte dagli esempi).
 
 ### Controlli automatici
 

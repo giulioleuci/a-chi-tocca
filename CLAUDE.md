@@ -11,3 +11,5 @@
 - A routine change runs through `useUndoable` (`expo/lib/undo.ts`), which shows the Undo toast; never repeat the snapshot/restore steps in a screen.
 - A list (`PoolState`) holds many rounds (`Cycle`), several active at once, and `current` names the one in use. Every change to rounds goes through the pure functions in `expo/lib/domain/cycles.ts`, which keep one active round selected at all times.
 - Colours the teacher can pick live in `accents` in `expo/lib/theme.ts`; components read them with `useThemeColors`, and the root layout passes them to NativeWind as CSS variables.
+- After any change to the app that shows on screen, regenerate the README images before committing: build and install the app on an Android emulator, run `docs/screenshots.sh`, look at every image, and update the README text and captions if a screen or label changed.
+- The look is standard Android Material 3, recorded in `DESIGN.md`: no extra theme art, custom fonts or hand-picked hex colours in screens.

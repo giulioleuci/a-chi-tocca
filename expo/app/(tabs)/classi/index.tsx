@@ -73,7 +73,7 @@ export default function ClassesScreen() {
           renderSectionHeader={({ section }) => <SectionTitle className="mt-item">{section.title}</SectionTitle>}
           renderSectionFooter={({ section }) =>
             section.data.length === 0 ? (
-              <Text className="ml-inset text-[15px] text-muted-foreground">
+              <Text className="ml-inset text-sm text-muted-foreground">
                 {section.title === t("classes.subjects") ? t("classes.noSubjectsYet") : t("classes.empty")}
               </Text>
             ) : (

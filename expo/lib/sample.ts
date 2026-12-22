@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, poolKey } from "./domain/rules";
+import { DEFAULT_RULES, parsePoolKey, poolKey } from "./domain/rules";
 import type { AppState, ExtractionHistoryEntity, HistoryStatus, PoolState } from "./domain/types";
 
 const CLASS_3A = [
@@ -131,4 +131,30 @@ export function createSampleState(now: number): AppState {
   state.pools = pools;
   state.settings.lastPoolKey = poolKey("cls_3a", "sub_mat");
   return state;
+}
+
+const SAMPLE_CLASSES = new Set(["cls_3a", "cls_5b"]);
+const SAMPLE_SUBJECTS = new Set(["sub_mat", "sub_fis", "sub_sto"]);
+
+/** The data without the two example classes; the teacher's own classes, and the subjects they use, stay. */
+export function withoutSample(state: AppState): AppState {
+  const classes = state.classes.filter((c) => !SAMPLE_CLASSES.has(c.id));
+  const students = state.students.filter((s) => !SAMPLE_CLASSES.has(s.classId));
+  const history = state.history.filter((r) => !SAMPLE_CLASSES.has(r.classId));
+  const studentIds = new Set(students.map((s) => s.id));
+  const used = new Set([...classes.flatMap((c) => c.subjectIds), ...history.map((r) => r.subjectId)]);
+  const own = <T,>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).filter(([key]) => !SAMPLE_CLASSES.has(parsePoolKey(key).classId)));
+  return {
+    ...state,
+    classes,
+    students,
+    history,
+    subjects: state.subjects.filter((s) => !SAMPLE_SUBJECTS.has(s.id) || used.has(s.id)),
+    studentSubjects: state.studentSubjects.filter((x) => studentIds.has(x.studentId)),
+    pools: own(state.pools),
+    ruleOverrides: own(state.ruleOverrides),
+    staging: state.staging && SAMPLE_CLASSES.has(parsePoolKey(state.staging.poolKey).classId) ? null : state.staging,
+    settings: { ...state.settings, sample: false, lastPoolKey: null },
+  };
 }

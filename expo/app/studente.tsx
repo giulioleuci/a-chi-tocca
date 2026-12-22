@@ -75,7 +75,7 @@ export default function StudentSheet() {
           <Text accessibilityRole="header" className="text-[22px] font-bold text-foreground">
             {student.name}
           </Text>
-          <Text className="text-[15px] text-muted-foreground">{poolLabel(view.info)}</Text>
+          <Text className="text-sm text-muted-foreground">{poolLabel(view.info)}</Text>
         </View>
       </View>
 

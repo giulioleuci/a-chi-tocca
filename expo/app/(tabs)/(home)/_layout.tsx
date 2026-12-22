@@ -13,8 +13,8 @@ export default function Layout() {
   const { t } = useTranslation();
   return (
     <Stack screenOptions={{ ...platformStackOptions, ...header, headerShown: true }}>
-      <Stack.Screen name="index" options={{ headerShown: false, title: t("tab.home") }} />
-      <Stack.Screen name="estrai" options={{ headerShown: false, title: t("draw.action") }} />
+      <Stack.Screen name="index" options={{ title: t("draw.prompt"), headerLargeTitleEnabled: true }} />
+      <Stack.Screen name="estrai" options={{ title: t("draw.action") }} />
       <Stack.Screen name="giro" options={{ title: t("cycles.title") }} />
       <Stack.Screen name="gruppi" options={{ title: t("groups.title") }} />
       <Stack.Screen name="regole" options={{ title: t("rules.title") }} />

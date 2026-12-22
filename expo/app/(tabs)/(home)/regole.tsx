@@ -38,7 +38,7 @@ export default function RulesScreen() {
     >
       {scope ? (
         <View className="mb-group gap-stack">
-          <Text className="text-[15px] text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {t(own ? "rules.scopeNote" : "rules.scopeInherit", { name: scopeName })}
           </Text>
           {own ? (
@@ -102,7 +102,7 @@ export default function RulesScreen() {
         value={rules.fairness}
         onChange={(fairness) => set({ fairness })}
       />
-      <Text className="ml-inset mt-stack text-[15px] text-muted-foreground">{t(hint[rules.fairness])}</Text>
+      <Text className="ml-inset mt-stack text-sm text-muted-foreground">{t(hint[rules.fairness])}</Text>
 
       <SectionTitle className="mt-group">{t("rules.justifications")}</SectionTitle>
       <Cell>

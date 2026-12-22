@@ -1,18 +1,15 @@
-import { Redirect, router, useIsFocused } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { Redirect, router, Stack } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Board } from "@/components/app/Board";
-import { BoardHeader } from "@/components/app/BoardHeader";
 import { CyclePicker } from "@/components/app/CyclePicker";
+import { DrawPanel } from "@/components/app/DrawPanel";
 import { Cell, Row, SectionTitle } from "@/components/app/List";
 import { StudentChip } from "@/components/app/StudentChip";
 import { Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { useEdgeBottomPadding } from "@/lib/chrome";
+import { plural, useTabBottomPadding } from "@/lib/chrome";
 import { canJustify, type DrawResult } from "@/lib/domain/extraction";
 import { impact, success, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
@@ -41,9 +38,7 @@ export default function DrawScreen() {
   const { t } = useTranslation();
   const toast = useToast();
   const undoable = useUndoable();
-  const insets = useSafeAreaInsets();
-  const bottom = useEdgeBottomPadding();
-  const focused = useIsFocused();
+  const bottom = useTabBottomPadding();
   const reduceMotion = useReduceMotion();
   const [rolling, setRolling] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -70,7 +65,7 @@ export default function DrawScreen() {
     else if (w.includes("COOLDOWN_FALLBACK")) toast.show({ message: t("warn.fallback") });
     else if (w.includes("NEW_CYCLE")) toast.show({ message: t("warn.newCycle", { n: result.cycle.cycleNumber }) });
     else if (w.includes("CYCLE_EXPIRED")) toast.show({ message: t("warn.expired", { n: result.cycle.cycleNumber }) });
-    else if (w.includes("NOT_ENOUGH")) toast.show({ message: t("warn.notEnough", { n: result.picked.length }) });
+    else if (w.includes("NOT_ENOUGH")) toast.show({ message: t(plural(result.picked.length, "warn.notEnough_one", "warn.notEnough_other"), { n: result.picked.length }) });
   }
 
   function finishDraw(poolKey: string, n: number) {
@@ -142,42 +137,31 @@ export default function DrawScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentInsetAdjustmentBehavior="never"
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingBottom: bottom }}
     >
-      {focused ? <StatusBar style="light" /> : null}
-      <Board
-        picker={
-          <BoardHeader
-            title={view ? poolLabel(view.info) : ""}
-            leading={{ icon: "chevron.left", label: t("common.back"), onPress: () => (router.canGoBack() ? router.back() : router.replace("/")) }}
-          />
-        }
-        cycles={
-          key ? (
-            <CyclePicker
-              cycles={poolCycles(state, key, now).filter((c) => c.active)}
-              onSelect={(n) => selectCycle(key, n)}
-              onAdd={() => router.push({ pathname: "/giro-form", params: { pool: key } })}
-            />
-          ) : null
-        }
-        view={view}
-        staged={staged}
-        rolling={rolling}
-        topInset={insets.top}
-        onSave={onSave}
-        onReplace={onReplace}
-        onAbsent={onAbsent}
-        onJustify={onJustify}
-        canJustify={(row) => view !== null && canJustify(row.status, view.rules)}
-      />
+      <Stack.Screen options={{ title: view ? poolLabel(view.info) : "" }} />
+      <View className="gap-item" style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.stack }}>
+        <CyclePicker
+          cycles={poolCycles(state, key, now).filter((c) => c.active)}
+          onSelect={(n) => selectCycle(key, n)}
+          onAdd={() => router.push({ pathname: "/giro-form", params: { pool: key } })}
+        />
+        <DrawPanel
+          view={view}
+          staged={staged}
+          rolling={rolling}
+          onSave={onSave}
+          onReplace={onReplace}
+          onAbsent={onAbsent}
+          onJustify={onJustify}
+          canJustify={(row) => view !== null && canJustify(row.status, view.rules)}
+        />
 
-      <View style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.margin }}>
         {staged.length > 0 ? (
           <View className="gap-stack">
             {staged.length > 1 ? (
-              <Button className="min-h-[52px]" onPress={onSaveAll}>
+              <Button onPress={onSaveAll}>
                 {t("draw.saveAll")}
               </Button>
             ) : null}
@@ -186,7 +170,7 @@ export default function DrawScreen() {
             </Button>
           </View>
         ) : total === 0 && view ? (
-          <Button className="min-h-[52px]" onPress={() => router.push({ pathname: "/classi/[id]", params: { id: view.info.classId } })}>
+          <Button onPress={() => router.push({ pathname: "/classi/[id]", params: { id: view.info.classId } })}>
             {t("draw.addStudents")}
           </Button>
         ) : (
@@ -194,7 +178,7 @@ export default function DrawScreen() {
             <Cell>
               <Stepper label={t("draw.count")} value={count} min={1} max={Math.max(1, total)} onChange={setBatchSize} />
             </Cell>
-            <Button className="min-h-[52px]" onPress={onDraw} disabled={rolling !== null}>
+            <Button onPress={onDraw} disabled={rolling !== null}>
               {t("draw.action")}
             </Button>
             <Button variant="tinted" onPress={() => key && router.push({ pathname: "/volontario", params: { pool: key } })}>
@@ -203,6 +187,20 @@ export default function DrawScreen() {
           </View>
         )}
 
+        {view && key ? (
+          <View className="mt-group">
+            <Row
+              first
+              last={false}
+              title={t("cycles.manage")}
+              value={cycleTitle(view.cycle)}
+              chevron
+              onPress={() => router.push({ pathname: "/giro", params: { pool: key, n: String(view.cycle.cycleNumber) } })}
+            />
+            <Row first={false} last={false} title={t("draw.groups")} chevron onPress={() => router.push({ pathname: "/gruppi", params: { pool: key } })} />
+            <Row first={false} last title={t("draw.listRules")} chevron onPress={() => router.push({ pathname: "/regole", params: { scope: key } })} />
+          </View>
+        ) : null}
         {groups.map((group) => (
           <View key={group.title} className="mt-group">
             <SectionTitle className="ml-0">{`${group.title} · ${group.rows.length}`}</SectionTitle>
@@ -220,20 +218,6 @@ export default function DrawScreen() {
           </View>
         ))}
 
-        {view && key ? (
-          <View className="mt-group">
-            <Row
-              first
-              last={false}
-              title={t("cycles.manage")}
-              value={cycleTitle(view.cycle)}
-              chevron
-              onPress={() => router.push({ pathname: "/giro", params: { pool: key, n: String(view.cycle.cycleNumber) } })}
-            />
-            <Row first={false} last={false} title={t("draw.groups")} chevron onPress={() => router.push({ pathname: "/gruppi", params: { pool: key } })} />
-            <Row first={false} last title={t("draw.listRules")} chevron onPress={() => router.push({ pathname: "/regole", params: { scope: key } })} />
-          </View>
-        ) : null}
       </View>
     </ScrollView>
   );

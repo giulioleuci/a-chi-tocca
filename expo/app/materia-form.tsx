@@ -36,7 +36,7 @@ export default function SubjectForm() {
         autoFocus={!current}
         autoCapitalize="sentences"
       />
-      <Button className="mt-stack min-h-[52px]" onPress={form.submit}>
+      <Button className="mt-stack" onPress={form.submit}>
         {t("common.save")}
       </Button>
       {current ? (

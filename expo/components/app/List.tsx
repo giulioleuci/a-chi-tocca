@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export function SectionTitle({ children, className }: { children: string; className?: string }) {
   return (
-    <Text accessibilityRole="header" className={cn("mb-stack ml-inset text-[13px] font-semibold text-muted-foreground", className)}>
+    <Text accessibilityRole="header" className={cn("mb-stack ml-inset text-xs font-medium text-primary", className)}>
       {children}
     </Text>
   );
@@ -49,14 +49,14 @@ export function Row({ title, detail, value, leading, onPress, destructive, chevr
       {leading}
       <View className="flex-1">
         <Text
-          className={cn("text-[17px]", destructive ? "text-destructive" : "text-foreground", struck && "text-muted-foreground")}
+          className={cn("text-base", destructive ? "text-destructive" : "text-foreground", struck && "text-muted-foreground")}
           style={struck ? { textDecorationLine: "line-through" } : undefined}
         >
           {title}
         </Text>
-        {detail ? <Text className="text-[15px] text-muted-foreground">{detail}</Text> : null}
+        {detail ? <Text className="text-sm text-muted-foreground">{detail}</Text> : null}
       </View>
-      {value ? <Text className="text-[15px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>{value}</Text> : null}
+      {value ? <Text className="text-sm text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>{value}</Text> : null}
       {chevron ? <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} /> : null}
     </View>
   );

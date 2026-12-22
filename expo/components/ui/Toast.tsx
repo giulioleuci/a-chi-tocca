@@ -20,6 +20,7 @@ import Svg, { Circle } from "react-native-svg";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import { tick } from "@/lib/haptics";
+import { translate } from "@/lib/i18n";
 import { project, rubberband, tempo, useReduceMotion } from "@/lib/motion";
 import { symbolProps } from "@/lib/symbols";
 import { useClaimedToastClearance } from "@/lib/toast-clearance";
@@ -200,7 +201,7 @@ function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastVie
   };
 
   useEffect(() => {
-    const spoken = item.action ? `${item.message}. ${item.action.label} available.` : item.message;
+    const spoken = item.action ? `${item.message}. ${translate("toast.actionAvailable", { action: item.action.label })}` : item.message;
     // Queued behind what VoiceOver is saying; the web has only the plain call.
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(spoken, { queue: true });
     else AccessibilityInfo.announceForAccessibility(spoken);

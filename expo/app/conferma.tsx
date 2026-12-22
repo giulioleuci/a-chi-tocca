@@ -93,7 +93,7 @@ export default function ConfirmSheet() {
       <Text accessibilityRole="header" className="text-[22px] font-bold text-foreground">
         {t(text.title, { name })}
       </Text>
-      <Text className="text-[17px] text-muted-foreground">{t(text.body, { name })}</Text>
+      <Text className="text-base text-muted-foreground">{t(text.body, { name })}</Text>
       <View className="mt-stack gap-stack">
         {text.destructive ? (
           <Pressable
@@ -104,7 +104,7 @@ export default function ConfirmSheet() {
             <Text className="font-semibold text-destructive-foreground">{t(text.action)}</Text>
           </Pressable>
         ) : (
-          <Button className="min-h-[52px]" onPress={confirm}>
+          <Button onPress={confirm}>
             {t(text.action)}
           </Button>
         )}

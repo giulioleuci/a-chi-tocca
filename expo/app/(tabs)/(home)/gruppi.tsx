@@ -82,7 +82,7 @@ export default function GroupsScreen() {
         contentContainerStyle={{ ...readable, padding: space.margin, gap: space.item }}
         ListHeaderComponent={
           <View className="mb-stack gap-item">
-            <Text className="text-[15px] text-muted-foreground">{poolLabel(view.info)}</Text>
+            <Text className="text-sm text-muted-foreground">{poolLabel(view.info)}</Text>
             <SegmentedControl<GroupingBy>
               options={[
                 { label: t("groups.bySize"), value: "size" },
@@ -102,12 +102,12 @@ export default function GroupsScreen() {
               )}
             </Cell>
             {left > 0 ? (
-              <Text className="ml-inset text-[15px] text-muted-foreground">
+              <Text className="ml-inset text-sm text-muted-foreground">
                 {t(plural(left, "groups.absentOut_one", "groups.absentOut_other"), { n: left })}
               </Text>
             ) : null}
             {total > 1 ? (
-              <Text className="ml-inset text-[15px] text-muted-foreground">
+              <Text className="ml-inset text-sm text-muted-foreground">
                 {selected ? t("groups.moveHintPicked", { name: rows.get(selected)?.student.name ?? "" }) : t("groups.moveHint")}
               </Text>
             ) : null}
@@ -120,10 +120,10 @@ export default function GroupsScreen() {
             </Button>
           ) : undefined
         }
-        ListEmptyComponent={<Text className="pt-group text-center text-[15px] text-muted-foreground">{t("groups.empty")}</Text>}
+        ListEmptyComponent={<Text className="pt-group text-center text-sm text-muted-foreground">{t("groups.empty")}</Text>}
         renderItem={({ item, index }) => (
           <View className="rounded-card bg-card p-stack">
-            <Text accessibilityRole="header" className="px-stack pb-inline pt-stack text-[13px] font-semibold text-muted-foreground">
+            <Text accessibilityRole="header" className="px-stack pb-inline pt-stack text-xs font-semibold text-muted-foreground">
               {t("groups.group", { n: index + 1 })}
             </Text>
             {item.map((id) => {
@@ -136,12 +136,12 @@ export default function GroupsScreen() {
                   aria-selected={id === selected}
                   onPress={() => onStudent(id, index)}
                   className={cn(
-                    "min-h-[44px] flex-row items-center gap-item rounded-control px-stack active:bg-secondary",
+                    "min-h-[48px] flex-row items-center gap-item rounded-control px-stack active:bg-secondary",
                     id === selected && "bg-primary/15 active:bg-primary/20",
                   )}
                 >
                   <Token number={row.number} size={28} />
-                  <Text className={cn("flex-1 text-[17px] text-foreground", id === selected && "font-semibold")}>{row.student.name}</Text>
+                  <Text className={cn("flex-1 text-base text-foreground", id === selected && "font-semibold")}>{row.student.name}</Text>
                 </Pressable>
               ) : null;
             })}
@@ -156,7 +156,6 @@ export default function GroupsScreen() {
       {total > 1 ? (
         <View style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: bottom }}>
           <Button
-            className="min-h-[52px]"
             onPress={() => {
               impact();
               setPicked(null);

@@ -1,5 +1,5 @@
 import type { AccentId, GroupingMode, RuleConfig, Settings, ThemeMode } from "../domain/types";
-import { emptyState } from "../sample";
+import { withoutSample } from "../sample";
 import { backupSchema } from "../schemas";
 import { commit, getState } from "./core";
 
@@ -40,10 +40,9 @@ export function clearRuleOverride(scope: string) {
   commit({ ...state, ruleOverrides });
 }
 
-/** Removes the example classes and their log; rules and settings stay. */
+/** Removes the example classes and their log; rules, settings and the teacher's own classes stay. */
 export function clearSampleData() {
-  const state = getState();
-  commit({ ...emptyState(), rules: state.rules, settings: { ...state.settings, sample: false, lastPoolKey: null } });
+  commit(withoutSample(getState()));
 }
 
 export function exportBackup(): string {

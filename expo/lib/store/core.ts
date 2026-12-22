@@ -22,18 +22,20 @@ function subscribe(listener: () => void) {
   };
 }
 
-AsyncStorage.getItem(STORAGE_KEY)
-  .then((raw) => {
-    const parsed = raw ? appStateSchema.safeParse(JSON.parse(raw)) : null;
-    state = parsed?.success ? parsed.data : createSampleState(Date.now());
-  })
-  .catch(() => {
+async function load() {
+  let raw: string | null = null;
+  try {
+    raw = await AsyncStorage.getItem(STORAGE_KEY);
+    state = raw ? appStateSchema.parse(JSON.parse(raw)) : createSampleState(Date.now());
+  } catch {
+    // The next change overwrites the saved data: keep a copy of what could not be read.
+    if (raw) await AsyncStorage.setItem(`${STORAGE_KEY}.broken`, raw).catch(() => {});
     state = createSampleState(Date.now());
-  })
-  .finally(() => {
-    ready = true;
-    notify();
-  });
+  }
+  ready = true;
+  notify();
+}
+void load();
 
 export function getState(): AppState {
   return state;

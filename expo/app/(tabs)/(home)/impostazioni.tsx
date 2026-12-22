@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ScrollView, Text as RNText, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { AppearanceSettings } from "@/components/app/AppearanceSettings";
 import { GroupingSwitch } from "@/components/app/GroupingSwitch";
@@ -9,20 +9,20 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { saveBackupFile } from "@/lib/backup";
 import { useTabBottomPadding } from "@/lib/chrome";
+import { DAY_MS, dayIndex } from "@/lib/domain/extraction";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { exportBackup, setAutoAssignSubjects, useAppState } from "@/lib/store";
-import { chalkFont, space, useThemeColors } from "@/lib/theme";
+import { space } from "@/lib/theme";
 
 export default function SettingsScreen() {
   const state = useAppState();
   const { t } = useTranslation();
   const toast = useToast();
   const bottom = useTabBottomPadding();
-  const c = useThemeColors();
 
   async function onExport() {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = new Date(dayIndex(Date.now()) * DAY_MS).toISOString().slice(0, 10);
     try {
       const result = await saveBackupFile(`a-chi-tocca-${day}.json`, exportBackup());
       if (result === "done") toast.show({ message: t("toast.exported") });
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
 
       <SectionTitle className="mt-group">{t("settings.lists")}</SectionTitle>
       <GroupingSwitch />
-      <Text className="mb-item ml-inset mt-stack text-[15px] text-muted-foreground">{t("grouping.hint")}</Text>
+      <Text className="mb-item ml-inset mt-stack text-sm text-muted-foreground">{t("grouping.hint")}</Text>
       <Cell>
         <Toggle
           label={t("settings.autoAssign")}
@@ -64,7 +64,7 @@ export default function SettingsScreen() {
         chevron
         onPress={() => router.push({ pathname: "/conferma", params: { action: "restore" } })}
       />
-      <Text className="ml-inset mt-stack text-[15px] text-muted-foreground">{t("settings.backupHint")}</Text>
+      <Text className="ml-inset mt-stack text-sm text-muted-foreground">{t("settings.backupHint")}</Text>
 
       {state.settings.sample ? (
         <View className="mt-group">
@@ -77,10 +77,7 @@ export default function SettingsScreen() {
         </View>
       ) : null}
 
-      <View className="mt-pause items-center gap-inline">
-        <RNText style={{ fontFamily: chalkFont, fontSize: 22, lineHeight: 44, color: c.primary }}>{t("app.name")}</RNText>
-        <Text className="text-[13px] text-muted-foreground">{t("settings.footer")}</Text>
-      </View>
+      <Text className="mt-pause text-center text-xs text-muted-foreground">{t("settings.footer")}</Text>
     </ScrollView>
   );
 }

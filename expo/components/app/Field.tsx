@@ -9,9 +9,9 @@ export function Field({ label, error, children }: { label: string; error?: strin
   const { t } = useTranslation();
   return (
     <View className="gap-stack">
-      <Text className="ml-inline text-[15px] font-medium text-foreground">{label}</Text>
+      <Text className="ml-inline text-sm font-medium text-foreground">{label}</Text>
       {children}
-      {isTranslationKey(error) ? <Text className="ml-inline text-[15px] text-destructive">{t(error)}</Text> : null}
+      {isTranslationKey(error) ? <Text className="ml-inline text-sm text-destructive">{t(error)}</Text> : null}
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { NameField, useNameForm } from "@/components/app/NameForm";
 import { SheetScreen } from "@/components/app/SheetScreen";
 import { SubjectToggles } from "@/components/app/SubjectToggles";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
 import { useTranslation } from "@/lib/i18n";
 import { activeSubjects } from "@/lib/selectors";
 import { addStudents, deleteStudent, updateStudent, useAppState } from "@/lib/store";
@@ -15,6 +16,7 @@ export default function StudentForm() {
   const state = useAppState();
   const { t } = useTranslation();
   const undoable = useUndoable();
+  const toast = useToast();
   const current = state.students.find((s) => s.id === id);
   const owner = state.classes.find((c) => c.id === (current?.classId ?? classId));
   const subjects = activeSubjects(state).filter((s) => owner?.subjectIds.includes(s.id));
@@ -23,7 +25,7 @@ export default function StudentForm() {
   );
   const form = useNameForm(current?.name ?? "", (name) => {
     if (current) updateStudent(current.id, name, selected);
-    else if (owner) addStudents(owner.id, [name]);
+    else if (owner && addStudents(owner.id, [name]) === 0) toast.show({ message: t("toast.studentExists", { name }) });
     router.back();
   });
 
@@ -48,7 +50,7 @@ export default function StudentForm() {
       {current && subjects.length > 0 ? (
         <SubjectToggles title={t("studentForm.subjects")} subjects={subjects} selected={selected} onChange={setSelected} />
       ) : null}
-      <Button className="mt-stack min-h-[52px]" onPress={form.submit}>
+      <Button className="mt-stack" onPress={form.submit}>
         {t("common.save")}
       </Button>
       {current ? (

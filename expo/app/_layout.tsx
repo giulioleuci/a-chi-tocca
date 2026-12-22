@@ -1,7 +1,6 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
-import { PlaywriteITModerna_400Regular, useFonts } from "@expo-google-fonts/playwrite-it-moderna";
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -15,13 +14,11 @@ import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-pre
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
-import { OSBridge } from "../components/os/OSBridge";
-import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { useStackHeader } from "../lib/chrome";
 import { translate } from "../lib/i18n";
 import { useSelected, useStoreReady } from "../lib/store";
-import { accentVariables, useAccent, useAppColorScheme, useNavigationTheme } from "../lib/theme";
+import { themeVariables, useAppColorScheme, useNavigationTheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -73,14 +70,12 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const scheme = useAppColorScheme();
-  const accent = useAccent();
+  const colors = useThemeColors();
   const themeMode = useSelected((state) => state.settings.themeMode);
   const navigationTheme = useNavigationTheme();
   const entranceReady = useEntranceReady();
   const storeReady = useStoreReady();
   const header = useStackHeader();
-  // The chalk handwriting; if it cannot load, names fall back to the system face.
-  const [fontsLoaded, fontError] = useFonts({ PlaywriteITModerna_400Regular });
 
   useLayoutEffect(() => {
     // The teacher's choice in Impostazioni; "automatico" follows the phone.
@@ -93,15 +88,15 @@ export default function RootLayout() {
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
 
-  const accentVars = useMemo(() => accentVariables(accent, scheme), [accent, scheme]);
+  const themeVars = useMemo(() => themeVariables(colors), [colors]);
   useLayoutEffect(() => {
-    // Sheets and menus can render outside the app's root on web, so the page itself carries the accent too.
+    // Sheets and menus can render outside the app's root on web, so the page itself carries the colours too.
     if (Platform.OS !== "web") return;
-    for (const [name, value] of Object.entries(accentVars)) document.documentElement.style.setProperty(name, value);
-  }, [accentVars]);
+    for (const [name, value] of Object.entries(themeVars)) document.documentElement.style.setProperty(name, value);
+  }, [themeVars]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady || !storeReady || (!fontsLoaded && !fontError)) return null;
+  if (!entranceReady || !storeReady) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -111,12 +106,10 @@ export default function RootLayout() {
           <LovablePreviewSafeArea>
             <LovableSimulatorGuard>
               <ThemeProvider value={navigationTheme}>
-               <View style={[{ flex: 1 }, vars(accentVars)]}>
+               <View style={[{ flex: 1 }, vars(themeVars)]}>
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
-                <OSBridge />
                 <StatusBar style="auto" />
-                <ExpandHost>
                   <Stack
                     screenOptions={{
                       headerShown: false,
@@ -134,7 +127,6 @@ export default function RootLayout() {
                     <Stack.Screen name="giro-form" options={{ ...sheet, title: translate("cycleForm.title") }} />
                     <Stack.Screen name="importa" options={{ ...sheet, title: translate("import.title") }} />
                   </Stack>
-                </ExpandHost>
                 <ToastHost />
                </View>
               </ThemeProvider>

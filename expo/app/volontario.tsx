@@ -30,7 +30,7 @@ export default function VolunteerSheet() {
   return (
     <SheetScreen>
       {rows.length === 0 ? (
-        <Text className="text-[17px] text-muted-foreground">{t("volunteer.empty")}</Text>
+        <Text className="text-base text-muted-foreground">{t("volunteer.empty")}</Text>
       ) : (
         <>
           <Text accessibilityRole="header" className="text-[22px] font-bold text-foreground">

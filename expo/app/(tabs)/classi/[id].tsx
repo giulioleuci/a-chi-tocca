@@ -80,7 +80,7 @@ export default function ClassScreen() {
           keyExtractor={(s) => s.id}
           contentContainerStyle={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.item, paddingBottom: bottom }}
           ListHeaderComponent={
-            <Text className="mb-item ml-inset text-[15px] text-muted-foreground">
+            <Text className="mb-item ml-inset text-sm text-muted-foreground">
               {[
                 t(plural(n, "classes.students_one", "classes.students_other"), { n }),
                 subjects.length > 0 ? subjects.map((s) => s.name).join(", ") : t("classes.noSubjects"),

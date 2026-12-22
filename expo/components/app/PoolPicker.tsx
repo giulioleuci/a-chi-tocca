@@ -1,19 +1,19 @@
-import { Pressable, ScrollView, Text } from "react-native";
+import { Pressable, ScrollView } from "react-native";
 
+import { Text } from "@/components/ui/Text";
 import { tick } from "@/lib/haptics";
 import { poolLabel, type PoolInfo } from "@/lib/selectors";
 import { space, useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 interface PoolPickerProps {
   pools: PoolInfo[];
   selected: string | null;
   onSelect: (key: string) => void;
-  /** On the blackboard the chips are chalk; elsewhere they take the app's surface. */
-  onBoard?: boolean;
 }
 
-/** The teacher's lists, side by side: the row runs off the edge and scrolls. */
-export function PoolPicker({ pools, selected, onSelect, onBoard }: PoolPickerProps) {
+/** The teacher's lists as filter chips, side by side: the row runs off the edge and scrolls. */
+export function PoolPicker({ pools, selected, onSelect }: PoolPickerProps) {
   const c = useThemeColors();
   return (
     <ScrollView
@@ -25,8 +25,6 @@ export function PoolPicker({ pools, selected, onSelect, onBoard }: PoolPickerPro
     >
       {pools.map((pool) => {
         const active = pool.key === selected;
-        const fill = onBoard ? (active ? c.chalk : c.boardButton) : active ? c.primary : c.secondary;
-        const ink = onBoard ? (active ? c.board : c.chalk) : active ? c.primaryForeground : c.foreground;
         return (
           <Pressable
             key={pool.key}
@@ -36,10 +34,12 @@ export function PoolPicker({ pools, selected, onSelect, onBoard }: PoolPickerPro
               if (!active) tick();
               onSelect(pool.key);
             }}
-            className="active:opacity-80"
-            style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: "center", backgroundColor: fill }}
+            className={cn("min-h-[48px] justify-center rounded-control border px-inset active:opacity-80", active ? "border-transparent" : "border-border")}
+            style={active ? { backgroundColor: c.primaryContainer } : undefined}
           >
-            <Text style={{ fontSize: 15, fontWeight: active ? "700" : "500", color: ink }}>{poolLabel(pool)}</Text>
+            <Text className="text-sm font-medium" style={{ color: active ? c.primaryContainerForeground : c.foreground }}>
+              {poolLabel(pool)}
+            </Text>
           </Pressable>
         );
       })}

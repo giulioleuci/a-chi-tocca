@@ -68,6 +68,12 @@ function withoutStaging(s: AppState, key: string): AppState {
   return s.staging?.poolKey === key ? { ...s, staging: null } : s;
 }
 
+/** The draw on the board, if this student is still waiting on it: a second tap on a leaving card does nothing. */
+function stagedWith(studentId: string) {
+  const staging = getState().staging;
+  return staging?.slots.some((x) => x.studentId === studentId) ? staging : null;
+}
+
 export function selectPool(key: string) {
   const state = getState();
   if (state.settings.lastPoolKey === key) return;
@@ -83,9 +89,11 @@ export function setBatchSize(batchSize: number) {
 
 /** Draws students for a list and holds them on the board until each is saved, replaced or set aside. */
 export function draw(key: string, count: number): DrawResult {
+  const before = getState().pools[key]?.current;
   const { s, now } = open(key);
   const pool = s.pools[key];
   const result = drawStudents(drawInput(s, key, now), count);
+  if (before !== undefined && before !== pool.current) result.warnings.push("CYCLE_EXPIRED");
   // Everyone had been called: the round is closed and its follow-up takes the draw.
   const finished = result.cycle.cycleNumber !== pool.current;
   commit({
@@ -98,7 +106,7 @@ export function draw(key: string, count: number): DrawResult {
 }
 
 export function saveStaged(studentId: string) {
-  const staging = getState().staging;
+  const staging = stagedWith(studentId);
   if (!staging) return;
   const { s, now } = open(staging.poolKey);
   commit(dropSlot(record(s, staging.poolKey, studentId, "CONFIRMED", now), studentId, false));
@@ -108,13 +116,15 @@ export function saveAllStaged() {
   const staging = getState().staging;
   if (!staging) return;
   const { s, now } = open(staging.poolKey);
-  const saved = staging.slots.reduce((acc, slot, i) => record(acc, staging.poolKey, slot.studentId, "CONFIRMED", now + i), s);
+  // A student taken out of the subject while waiting on the board is not on screen: no call for them.
+  const members = new Set(poolMembers(s, staging.poolKey).map((x) => x.id));
+  const saved = staging.slots.filter((x) => members.has(x.studentId)).reduce((acc, slot, i) => record(acc, staging.poolKey, slot.studentId, "CONFIRMED", now + i), s);
   commit({ ...saved, staging: null });
 }
 
 /** Sets a drawn student aside as absent: no call is counted. */
 export function absentStaged(studentId: string) {
-  const staging = getState().staging;
+  const staging = stagedWith(studentId);
   if (!staging) return;
   const { s, now } = open(staging.poolKey);
   commit(dropSlot(record(s, staging.poolKey, studentId, "ABSENT", now), studentId, true));
@@ -122,7 +132,7 @@ export function absentStaged(studentId: string) {
 
 /** Swaps a drawn student for another free one. Returns false when nobody else is available. */
 export function replaceStaged(studentId: string): boolean {
-  const staging = getState().staging;
+  const staging = stagedWith(studentId);
   if (!staging) return false;
   const key = staging.poolKey;
   const { s, now } = open(key);
@@ -243,7 +253,7 @@ export function toggleJustifiedToday(key: string, studentId: string): boolean {
 
 /** Sets a drawn student aside as justified: no call is counted. Returns false when they have no justification left. */
 export function justifyStaged(studentId: string): boolean {
-  const staging = getState().staging;
+  const staging = stagedWith(studentId);
   if (!staging) return false;
   const { s, now } = open(staging.poolKey);
   if (justificationsLeft(s, staging.poolKey, studentId) <= 0) return false;
