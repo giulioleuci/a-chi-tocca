@@ -1,6 +1,6 @@
 # A chi tocca
 
-**A chi tocca** è un'app per insegnanti che estrae a sorte gli studenti da interrogare, in modo equo e trasparente: ogni studente ha il suo turno, e l'app ricorda chi è già stato chiamato.
+**A chi tocca** è un'app per insegnanti che estrae a sorte gli studenti da chiamare alla lavagna (per esercitazioni, interrogazioni, eccetera), in modo equo e trasparente: ogni studente ha il suo turno, e l'app ricorda chi è già stato chiamato.
 
 Funziona su telefoni e tablet Android e su iPhone, **senza internet**: classi, studenti e chiamate restano solo sul dispositivo.
 
