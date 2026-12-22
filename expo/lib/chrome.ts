@@ -2,7 +2,7 @@ import type { NativeStackNavigationOptions } from "expo-router/native-stack";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useTabBarClearance } from "@/components/floating-tab-bar";
+import { useTabBarClearance } from "@/components/tab-bar";
 
 import { space, useThemeColors } from "./theme";
 

@@ -1,49 +1,48 @@
-import { Pressable, View } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { Pressable, Text, View } from "react-native";
 
-import { Text } from "@/components/ui/Text";
-import { innerRadius, radius } from "@/lib/theme";
-import { cn } from "@/lib/utils";
+import { useMaterial } from "@/lib/material";
+import { symbolProps } from "@/lib/symbols";
+import { useThemeColors } from "@/lib/theme";
 
 import type { SegmentedControlProps } from "./types";
 
-export function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-}: SegmentedControlProps<T>) {
+/** Quick view's copy of Android's segmented buttons: outlined, the chosen one filled and ticked. */
+export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
+  const c = useThemeColors();
+  const m = useMaterial();
+  const outline = m?.outline.slice(0, 7) ?? c.mutedForeground;
+  const onSelected = m?.onSecondaryContainer ?? c.foreground;
   return (
     <View
-      className="flex-row rounded-control bg-muted p-0.5"
       accessibilityRole="tablist"
+      style={{ flexDirection: "row", minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: outline, overflow: "hidden" }}
     >
-      {options.map((o) => {
+      {options.map((o, index) => {
         const selected = o.value === value;
         return (
           <Pressable
             key={o.value}
             accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(o.value)}
-            // react-native-web ignores hitSlop: the press area is at least 44 px tall and the negative margin keeps the track its own height.
-            style={{ minHeight: 44, marginVertical: -9, paddingVertical: 9 }}
-            className="flex-1 justify-center"
+            style={{
+              flex: 1,
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 4,
+              paddingHorizontal: 4,
+              borderLeftWidth: index === 0 ? 0 : 1,
+              borderLeftColor: outline,
+              backgroundColor: selected ? (m?.secondaryContainer ?? c.muted) : "transparent",
+            }}
           >
-            <View
-              style={{ borderRadius: innerRadius(radius.control, 2) }}
-              className={cn(
-                "grow items-center px-2 py-1.5",
-                selected && "bg-card shadow-sm",
-              )}
-            >
-              <Text
-                className={cn(
-                  "text-[13px]",
-                  selected ? "font-semibold text-foreground" : "text-foreground",
-                )}
-              >
-                {o.label}
-              </Text>
-            </View>
+            {selected ? <SymbolView {...symbolProps("checkmark")} size={16} tintColor={onSelected} /> : null}
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: "500", color: selected ? onSelected : c.foreground }}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}

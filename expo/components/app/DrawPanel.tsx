@@ -46,7 +46,11 @@ export function DrawPanel({ view, staged, rolling, onSave, onReplace, onAbsent, 
             {t("draw.progress", { done: view.done, total })}
           </Text>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-1 overflow-hidden rounded-full bg-secondary">
-            <Animated.View layout={LinearTransition} className="h-1 rounded-full bg-primary" style={{ width: `${total ? (view.done / total) * 100 : 0}%` }} />
+            {/* Inline style: an Animated.View loses its classes in Quick view, and the fill with them. */}
+            <Animated.View
+              layout={LinearTransition}
+              style={{ height: 4, borderRadius: 2, backgroundColor: c.primary, width: `${total ? (view.done / total) * 100 : 0}%` }}
+            />
           </View>
         </View>
       ) : null}

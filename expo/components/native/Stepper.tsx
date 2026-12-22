@@ -1,12 +1,17 @@
+import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
 
 import { tick } from "@/lib/haptics";
-import { radius, useThemeColors } from "@/lib/theme";
+import { useMaterial } from "@/lib/material";
+import { symbolProps } from "@/lib/symbols";
+import { useThemeColors } from "@/lib/theme";
 
 import type { StepperProps } from "./types";
 
+/** Quick view's copy of the Android stepper: the value and a pair of round tonal buttons. */
 export function Stepper({ label, detail, value, min = 0, max = 99, step = 1, onChange, format = String }: StepperProps) {
   const c = useThemeColors();
+  const m = useMaterial();
   const shown = format(value);
   const set = (v: number) => {
     const next = Math.min(max, Math.max(min, v));
@@ -23,11 +28,21 @@ export function Stepper({ label, detail, value, min = 0, max = 99, step = 1, onC
         disabled={off}
         onPress={() => set(value + sign * step)}
         // A static style: NativeWind's Pressable drops the function form, and the button's size with it.
-        // react-native-web ignores hitSlop: the press area is 44 px tall and the negative margin keeps the capsule 32 px.
-        style={{ width: 47, height: 44, marginVertical: -6, alignItems: "center", justifyContent: "center", opacity: off ? 0.35 : 1 }}
+        style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", opacity: off ? 0.38 : 1 }}
         className="active:opacity-50"
       >
-        <Text style={{ fontSize: 20, color: c.foreground }}>{sign > 0 ? "+" : "−"}</Text>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: off ? c.muted : (m?.secondaryContainer ?? c.muted),
+          }}
+        >
+          <SymbolView {...symbolProps(sign > 0 ? "plus" : "minus")} size={24} tintColor={m?.onSecondaryContainer ?? c.foreground} />
+        </View>
       </Pressable>
     );
   };
@@ -42,11 +57,11 @@ export function Stepper({ label, detail, value, min = 0, max = 99, step = 1, onC
       style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
     >
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 17, color: c.foreground }}>{label}</Text>
-        {detail ? <Text style={{ fontSize: 15, color: c.mutedForeground }}>{detail}</Text> : null}
+        <Text style={{ fontSize: 16, lineHeight: 24, color: c.foreground }}>{label}</Text>
+        {detail ? <Text style={{ fontSize: 14, lineHeight: 20, color: c.mutedForeground }}>{detail}</Text> : null}
       </View>
-      <Text style={{ fontSize: 17, fontWeight: "600", color: c.foreground, fontVariant: ["tabular-nums"] }}>{shown}</Text>
-      <View style={{ flexDirection: "row", borderRadius: radius.control, backgroundColor: c.muted }}>
+      <Text style={{ fontSize: 16, fontWeight: "500", color: c.foreground, fontVariant: ["tabular-nums"] }}>{shown}</Text>
+      <View style={{ flexDirection: "row" }}>
         {button(-1)}
         {button(1)}
       </View>
