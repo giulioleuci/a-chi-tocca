@@ -18,7 +18,14 @@ function open(key: string): { s: AppState; now: number } {
   return { s: withPool(getState(), key, now), now };
 }
 
-function record(s: AppState, key: string, studentId: string, status: HistoryStatus, now: number, manual = false): AppState {
+function record(
+  s: AppState,
+  key: string,
+  studentId: string,
+  status: HistoryStatus,
+  now: number,
+  flags: { manual?: true; volunteer?: true } = {},
+): AppState {
   const { classId, subjectId } = parsePoolKey(key);
   const entry: ExtractionHistoryEntity = {
     id: newId("his"),
@@ -28,7 +35,7 @@ function record(s: AppState, key: string, studentId: string, status: HistoryStat
     subjectId,
     status,
     cycleNumber: s.pools[key].current,
-    ...(manual ? { manual: true } : null),
+    ...flags,
   };
   return { ...s, history: [...s.history, entry] };
 }
@@ -142,7 +149,14 @@ export function cancelStaging() {
 /** Counts a call for a student by hand. */
 export function markCalled(key: string, studentId: string) {
   const { s, now } = open(key);
-  commit(record(s, key, studentId, "CONFIRMED", now, true));
+  commit(record(s, key, studentId, "CONFIRMED", now, { manual: true }));
+}
+
+/** Counts a call for a student who offered to be called; if they were waiting on the board, they leave it. */
+export function markVolunteer(key: string, studentId: string) {
+  const { s, now } = open(key);
+  const saved = record(s, key, studentId, "CONFIRMED", now, { manual: true, volunteer: true });
+  commit(s.staging?.poolKey === key ? dropSlot(saved, studentId, false) : saved);
 }
 
 /** Removes the student's latest call of the current round. */
@@ -164,20 +178,70 @@ export function resetStudent(key: string, studentId: string) {
   commit({ ...s, pools: { ...s.pools, [key]: { ...pool, cycles: rounds } } });
 }
 
-function absencesToday(s: AppState, key: string, studentId: string, now: number): ExtractionHistoryEntity[] {
+type DayMark = "ABSENT" | "JUSTIFIED";
+
+function marksToday(s: AppState, key: string, studentId: string, mark: DayMark, now: number): ExtractionHistoryEntity[] {
   const today = dayIndex(now);
-  return poolHistory(s, key).filter((r) => r.studentId === studentId && r.status === "ABSENT" && dayIndex(r.timestamp) === today);
+  return poolHistory(s, key).filter((r) => r.studentId === studentId && r.status === mark && dayIndex(r.timestamp) === today);
+}
+
+function withoutRecords(s: AppState, records: ExtractionHistoryEntity[]): AppState {
+  const drop = new Set(records.map((r) => r.id));
+  return { ...s, history: s.history.filter((r) => !drop.has(r.id)) };
+}
+
+/** Sets or removes today's mark for a student; a student marked while waiting on the board leaves it. */
+function toggleToday(key: string, studentId: string, mark: DayMark) {
+  const { s, now } = open(key);
+  const existing = marksToday(s, key, studentId, mark, now);
+  if (existing.length > 0) commit(withoutRecords(s, existing));
+  else commit(dropSlot(record(s, key, studentId, mark, now, { manual: true }), studentId, true));
 }
 
 export function isAbsentToday(s: AppState, key: string, studentId: string, now: number): boolean {
-  return absencesToday(s, key, studentId, now).length > 0;
+  return marksToday(s, key, studentId, "ABSENT", now).length > 0;
 }
 
 export function toggleAbsentToday(key: string, studentId: string) {
-  const { s, now } = open(key);
-  const drop = new Set(absencesToday(s, key, studentId, now).map((r) => r.id));
-  if (drop.size > 0) commit({ ...s, history: s.history.filter((r) => !drop.has(r.id)) });
-  else commit(dropSlot(record(s, key, studentId, "ABSENT", now, true), studentId, true));
+  toggleToday(key, studentId, "ABSENT");
+}
+
+// Justifications
+
+function justificationsLeft(s: AppState, key: string, studentId: string): number {
+  const used = poolHistory(s, key).filter((r) => r.studentId === studentId && r.status === "JUSTIFIED").length;
+  return poolRules(s, key).maxJustifications - used;
+}
+
+export function isJustifiedToday(s: AppState, key: string, studentId: string, now: number): boolean {
+  return marksToday(s, key, studentId, "JUSTIFIED", now).length > 0;
+}
+
+/**
+ * Uses one of the student's justifications for today, or gives it back when today's is already used.
+ * Returns false when the student has none left.
+ */
+export function toggleJustifiedToday(key: string, studentId: string): boolean {
+  const s = getState();
+  if (!isJustifiedToday(s, key, studentId, Date.now()) && justificationsLeft(s, key, studentId) <= 0) return false;
+  toggleToday(key, studentId, "JUSTIFIED");
+  return true;
+}
+
+/** Sets a drawn student aside as justified: no call is counted. Returns false when they have no justification left. */
+export function justifyStaged(studentId: string): boolean {
+  const staging = getState().staging;
+  if (!staging) return false;
+  const { s, now } = open(staging.poolKey);
+  if (justificationsLeft(s, staging.poolKey, studentId) <= 0) return false;
+  commit(dropSlot(record(s, staging.poolKey, studentId, "JUSTIFIED", now), studentId, true));
+  return true;
+}
+
+/** Gives every student of the list all their justifications back, for a new term. */
+export function clearJustifications(key: string) {
+  const s = getState();
+  commit(withoutRecords(s, poolHistory(s, key).filter((r) => r.status === "JUSTIFIED")));
 }
 
 // Rounds

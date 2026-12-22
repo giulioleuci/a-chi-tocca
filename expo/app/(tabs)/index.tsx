@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Board } from "@/components/app/Board";
@@ -9,13 +9,13 @@ import { CyclePicker } from "@/components/app/CyclePicker";
 import { GroupingSwitch } from "@/components/app/GroupingSwitch";
 import { Cell, Row, SectionTitle } from "@/components/app/List";
 import { PoolPicker } from "@/components/app/PoolPicker";
-import { Token } from "@/components/app/Token";
+import { StudentChip } from "@/components/app/StudentChip";
 import { EmptyState, Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useEdgeBottomPadding } from "@/lib/chrome";
-import type { DrawResult } from "@/lib/domain/extraction";
+import { canJustify, type DrawResult } from "@/lib/domain/extraction";
 import { impact, success, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
@@ -26,6 +26,7 @@ import {
   absentStaged,
   cancelStaging,
   draw,
+  justifyStaged,
   replaceStaged,
   saveAllStaged,
   saveStaged,
@@ -111,6 +112,10 @@ export default function DrawScreen() {
     undoable(() => absentStaged(row.student.id), () => t("toast.absent", { name: row.student.name }));
   }
 
+  function onJustify(row: PoolRow) {
+    undoable(() => justifyStaged(row.student.id), (done) => t(done ? "toast.justified" : "warn.noJustifications", { name: row.student.name }));
+  }
+
   function onReplace(row: PoolRow) {
     if (replaceStaged(row.student.id)) impact();
     else toast.show({ message: t("warn.noReplacement") });
@@ -140,6 +145,7 @@ export default function DrawScreen() {
         { title: t("draw.toCall"), rows: view.rows.filter((r) => r.status.state === "eligible") },
         { title: t("draw.paused"), rows: view.rows.filter((r) => r.status.state === "cooldown" || r.status.state === "consecutive") },
         { title: t("draw.absentToday"), rows: view.rows.filter((r) => r.status.state === "absent") },
+        { title: t("draw.justifiedToday"), rows: view.rows.filter((r) => r.status.state === "justified") },
         { title: t("draw.called"), rows: view.rows.filter((r) => r.status.state === "completed"), done: true },
       ].filter((g) => g.rows.length > 0)
     : [];
@@ -169,6 +175,8 @@ export default function DrawScreen() {
         onSave={onSave}
         onReplace={onReplace}
         onAbsent={onAbsent}
+        onJustify={onJustify}
+        canJustify={(row) => view !== null && canJustify(row.status, view.rules)}
       />
 
       <View style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.margin }}>
@@ -195,6 +203,9 @@ export default function DrawScreen() {
             <Button className="min-h-[52px]" onPress={onDraw} disabled={rolling !== null}>
               {t("draw.action")}
             </Button>
+            <Button variant="tinted" onPress={() => key && router.push({ pathname: "/volontario", params: { pool: key } })}>
+              {t("draw.volunteer")}
+            </Button>
           </View>
         )}
 
@@ -203,26 +214,13 @@ export default function DrawScreen() {
             <SectionTitle className="ml-0">{`${group.title} · ${group.rows.length}`}</SectionTitle>
             <View className="flex-row flex-wrap gap-stack">
               {group.rows.map((row) => (
-                <Pressable
+                <StudentChip
                   key={row.student.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("draw.studentLabel", { name: row.student.name, number: row.number })}
+                  row={row}
+                  done={group.done}
+                  callsPerCycle={view?.rules.callsPerCycle ?? 1}
                   onPress={() => key && router.push({ pathname: "/studente", params: { pool: key, id: row.student.id } })}
-                  className="min-h-[44px] flex-row items-center gap-stack rounded-full bg-card py-1.5 pl-1.5 pr-4 active:bg-secondary"
-                >
-                  <Token number={row.number} tone={group.done ? "quiet" : "default"} />
-                  <Text
-                    className={group.done ? "text-[15px] text-muted-foreground" : "text-[15px] text-foreground"}
-                    style={group.done ? { textDecorationLine: "line-through" } : undefined}
-                  >
-                    {row.student.name}
-                  </Text>
-                  {view && view.rules.callsPerCycle > 1 ? (
-                    <Text className="text-[13px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
-                      {`${row.status.callsInCycle}/${view.rules.callsPerCycle}`}
-                    </Text>
-                  ) : null}
-                </Pressable>
+                />
               ))}
             </View>
           </View>
@@ -238,6 +236,7 @@ export default function DrawScreen() {
               chevron
               onPress={() => router.push({ pathname: "/giro", params: { pool: key, n: String(view.cycle.cycleNumber) } })}
             />
+            <Row first={false} last={false} title={t("draw.groups")} chevron onPress={() => router.push({ pathname: "/gruppi", params: { pool: key } })} />
             <Row first={false} last title={t("draw.listRules")} chevron onPress={() => router.push({ pathname: "/regole", params: { scope: key } })} />
           </View>
         ) : null}

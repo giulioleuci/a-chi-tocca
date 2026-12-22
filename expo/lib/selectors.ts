@@ -1,6 +1,7 @@
 import { currentCycle, ensureActive, listCycles, newPool, succeedCycle, type CycleSummary } from "./domain/cycles";
 import { computeStatuses, dayIndex, resolveCycle, type CycleState, type StudentStatus } from "./domain/extraction";
 import { parsePoolKey, poolKey, resolveRules } from "./domain/rules";
+import { waitingOrder } from "./domain/waiting";
 import type { AppState, Cycle, ExtractionHistoryEntity, PoolState, RuleConfig, StudentEntity } from "./domain/types";
 
 export interface PoolInfo {
@@ -147,4 +148,26 @@ export function poolView(state: AppState, key: string, now: number): PoolView | 
     done: rows.filter((r) => r.status.callsInCycle >= rules.callsPerCycle).length,
     today: todayRows,
   };
+}
+
+/** The students of a list marked absent today, whatever the absence rule says. */
+export function absentToday(state: AppState, key: string, now: number): Set<string> {
+  const today = dayIndex(now);
+  return new Set(poolHistory(state, key).filter((r) => r.status === "ABSENT" && dayIndex(r.timestamp) === today).map((r) => r.studentId));
+}
+
+export interface WaitingRow {
+  row: PoolRow;
+  totalCalls: number;
+  /** Whole days since the last call in this list; null for a student never called. */
+  days: number | null;
+}
+
+/** The list's students from the one who has waited longest for a call. */
+export function waitingRows(state: AppState, view: PoolView): WaitingRow[] {
+  const rows = new Map(view.rows.map((row) => [row.student.id, row]));
+  return waitingOrder([...rows.keys()], poolHistory(state, view.info.key), Date.now()).flatMap((w) => {
+    const row = rows.get(w.studentId);
+    return row ? [{ row, totalCalls: w.totalCalls, days: w.days }] : [];
+  });
 }

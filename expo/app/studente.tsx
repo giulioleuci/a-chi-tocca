@@ -7,9 +7,20 @@ import { Token } from "@/components/app/Token";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { formatDay, formatDayIndex } from "@/lib/dates";
+import { canJustify } from "@/lib/domain/extraction";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
 import { poolLabel, poolView } from "@/lib/selectors";
-import { isAbsentToday, markCalled, resetStudent, toggleAbsentToday, unmarkCalled, useAppState } from "@/lib/store";
+import {
+  isAbsentToday,
+  isJustifiedToday,
+  markCalled,
+  markVolunteer,
+  resetStudent,
+  toggleAbsentToday,
+  toggleJustifiedToday,
+  unmarkCalled,
+  useAppState,
+} from "@/lib/store";
 import { useUndoable } from "@/lib/undo";
 
 /** One student in one list: where they stand in the round, and the corrections a teacher makes by hand. */
@@ -33,6 +44,8 @@ export default function StudentSheet() {
   const { status, student } = row;
   const max = view.rules.callsPerCycle;
   const absent = isAbsentToday(state, pool, student.id, now);
+  const justified = isJustifiedToday(state, pool, student.id, now);
+  const justifications = view.rules.maxJustifications;
   const stateText =
     status.state === "eligible"
       ? t("student.state.eligible")
@@ -40,6 +53,8 @@ export default function StudentSheet() {
         ? t("student.state.completed")
         : status.state === "absent"
           ? t("student.state.absent")
+          : status.state === "justified"
+            ? t("student.state.justified")
           : t("student.state.paused", { when: status.availableOn === null ? "" : formatDayIndex(status.availableOn, now) });
 
   const run = (action: () => void, message: TranslationKey) => {
@@ -64,6 +79,14 @@ export default function StudentSheet() {
         <Row first={false} last={false} title={t("student.callsInCycle")} value={t("student.callsValue", { n: status.callsInCycle, max })} />
         <Row first={false} last={false} title={t("student.totalCalls")} value={String(status.totalCalls)} />
         <Row first={false} last={false} title={t("student.absences")} value={String(status.absences)} />
+        {justifications > 0 || status.justifications > 0 ? (
+          <Row
+            first={false}
+            last={false}
+            title={t("student.justifications")}
+            value={t("student.callsValue", { n: status.justifications, max: justifications })}
+          />
+        ) : null}
         <Row
           first={false}
           last
@@ -75,6 +98,11 @@ export default function StudentSheet() {
       <View className="mt-stack gap-stack">
         {status.callsInCycle < max ? (
           <Button onPress={() => run(() => markCalled(pool, student.id), "toast.marked")}>{t("student.mark")}</Button>
+        ) : null}
+        {status.callsInCycle < max ? (
+          <Button variant="tinted" onPress={() => run(() => markVolunteer(pool, student.id), "toast.volunteer")}>
+            {t("student.volunteer")}
+          </Button>
         ) : null}
         {status.callsInCycle > 0 ? (
           <Button variant="tinted" onPress={() => run(() => unmarkCalled(pool, student.id), "toast.unmarked")}>
@@ -92,6 +120,14 @@ export default function StudentSheet() {
         >
           {absent ? t("student.unmarkAbsent") : t("student.markAbsent")}
         </Button>
+        {justified || canJustify(status, view.rules) ? (
+          <Button
+            variant="tinted"
+            onPress={() => run(() => toggleJustifiedToday(pool, student.id), justified ? "toast.justifiedRemoved" : "toast.justified")}
+          >
+            {justified ? t("student.unjustify") : t("student.justify")}
+          </Button>
+        ) : null}
       </View>
     </SheetScreen>
   );

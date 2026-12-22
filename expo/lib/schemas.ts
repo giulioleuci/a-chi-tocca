@@ -34,7 +34,7 @@ export function parseStudentList(text: string): string[] {
   return names;
 }
 
-const ruleSchema = z.object({
+const ruleFields = {
   callsPerCycle: z.number().int().min(1).max(10),
   cooldownDays: z.number().int().min(0).max(365),
   autoResetEnabled: z.boolean(),
@@ -43,7 +43,11 @@ const ruleSchema = z.object({
   excludeAbsentToday: z.boolean(),
   absencesAffectCooldown: z.boolean(),
   preventConsecutiveDays: z.boolean(),
-});
+  maxJustifications: z.number().int().min(0).max(20),
+};
+// Data saved before justifications existed gets the default number.
+const ruleSchema = z.object({ ...ruleFields, maxJustifications: ruleFields.maxJustifications.default(2) });
+const ruleOverrideSchema = z.object(ruleFields).partial();
 
 const resetsSchema = z.record(z.string(), z.number());
 
@@ -90,14 +94,15 @@ const appStateObject = z.object({
       studentId: z.string(),
       classId: z.string(),
       subjectId: z.string().nullable(),
-      status: z.enum(["CONFIRMED", "ABSENT", "REPLACED"]),
+      status: z.enum(["CONFIRMED", "ABSENT", "REPLACED", "JUSTIFIED"]),
       cycleNumber: z.number().int(),
       manual: z.boolean().optional(),
+      volunteer: z.boolean().optional(),
     }),
   ),
   pools: z.record(z.string(), poolSchema),
   rules: ruleSchema,
-  ruleOverrides: z.record(z.string(), ruleSchema.partial()),
+  ruleOverrides: z.record(z.string(), ruleOverrideSchema),
   settings: z.object({
     groupingMode: z.enum(["classSubject", "classOnly"]),
     autoAssignSubjects: z.boolean(),

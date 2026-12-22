@@ -8,7 +8,7 @@ export function dayIndex(timestamp: number): number {
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
 }
 
-export type StudentState = "eligible" | "completed" | "cooldown" | "consecutive" | "absent";
+export type StudentState = "eligible" | "completed" | "cooldown" | "consecutive" | "absent" | "justified";
 
 export interface StudentStatus {
   studentId: string;
@@ -16,6 +16,8 @@ export interface StudentStatus {
   callsInCycle: number;
   totalCalls: number;
   absences: number;
+  /** Justifications used in this list. */
+  justifications: number;
   lastCalledAt: number | null;
   /** Day number from which a paused student can be drawn again. */
   availableOn: number | null;
@@ -92,6 +94,8 @@ export function computeStatuses(input: PoolInput): StudentStatus[] {
     let callsInCycle = 0;
     let totalCalls = 0;
     let absences = 0;
+    let justifications = 0;
+    let lastJustifiedAt: number | null = null;
     let lastCalledAt: number | null = null;
     let lastAbsentAt: number | null = null;
     for (const r of records) {
@@ -104,13 +108,20 @@ export function computeStatuses(input: PoolInput): StudentStatus[] {
       } else if (r.status === "ABSENT") {
         absences += 1;
         if (r.timestamp > reset && (lastAbsentAt === null || r.timestamp > lastAbsentAt)) lastAbsentAt = r.timestamp;
+      } else if (r.status === "JUSTIFIED") {
+        justifications += 1;
+        if (lastJustifiedAt === null || r.timestamp > lastJustifiedAt) lastJustifiedAt = r.timestamp;
       }
     }
     const lastEvent =
       rules.absencesAffectCooldown && lastAbsentAt !== null ? Math.max(lastAbsentAt, lastCalledAt ?? 0) : lastCalledAt;
     let state: StudentState = "eligible";
     let availableOn: number | null = null;
-    if (rules.excludeAbsentToday && lastAbsentAt !== null && dayIndex(lastAbsentAt) === today) {
+    if (lastJustifiedAt !== null && dayIndex(lastJustifiedAt) === today) {
+      // A justification always holds for the whole day, in every round of the list.
+      state = "justified";
+      availableOn = today + 1;
+    } else if (rules.excludeAbsentToday && lastAbsentAt !== null && dayIndex(lastAbsentAt) === today) {
       state = "absent";
       availableOn = today + 1;
     } else if (callsInCycle >= rules.callsPerCycle) {
@@ -122,8 +133,13 @@ export function computeStatuses(input: PoolInput): StudentStatus[] {
       state = "consecutive";
       availableOn = today + 1;
     }
-    return { studentId, state, callsInCycle, totalCalls, absences, lastCalledAt, availableOn };
+    return { studentId, state, callsInCycle, totalCalls, absences, justifications, lastCalledAt, availableOn };
   });
+}
+
+/** True while the student has a justification left to use in this list. */
+export function canJustify(status: StudentStatus, rules: RuleConfig): boolean {
+  return status.state !== "justified" && status.justifications < rules.maxJustifications;
 }
 
 function pickIndex(length: number, random: () => number): number {

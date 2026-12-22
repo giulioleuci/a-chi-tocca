@@ -1,4 +1,5 @@
-export type HistoryStatus = "CONFIRMED" | "ABSENT" | "REPLACED";
+/** JUSTIFIED: the student used one of their justifications and is left out of that day's draws. */
+export type HistoryStatus = "CONFIRMED" | "ABSENT" | "REPLACED" | "JUSTIFIED";
 export type FairnessMode = "strict" | "weighted" | "pure";
 export type GroupingMode = "classSubject" | "classOnly";
 export type ThemeMode = "system" | "light" | "dark";
@@ -42,6 +43,8 @@ export interface ExtractionHistoryEntity {
   cycleNumber: number;
   /** Marked by hand from the list, not drawn. */
   manual?: boolean;
+  /** The student offered to be called. */
+  volunteer?: boolean;
 }
 
 export interface RuleConfig {
@@ -53,6 +56,8 @@ export interface RuleConfig {
   excludeAbsentToday: boolean;
   absencesAffectCooldown: boolean;
   preventConsecutiveDays: boolean;
+  /** How many justifications each student of the list can use; 0 turns them off. */
+  maxJustifications: number;
 }
 
 /** One round ("giro") of a list. A list can have several active rounds at once. */

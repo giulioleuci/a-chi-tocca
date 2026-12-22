@@ -105,6 +105,19 @@ export default function RulesScreen() {
       />
       <Text className="ml-inset mt-stack text-[15px] text-muted-foreground">{t(hint[rules.fairness])}</Text>
 
+      <SectionTitle className="mt-group">{t("rules.justifications")}</SectionTitle>
+      <Cell>
+        <Stepper
+          label={t("rules.maxJustifications")}
+          detail={t("rules.maxJustificationsDetail")}
+          value={rules.maxJustifications}
+          min={0}
+          max={20}
+          format={(n) => (n === 0 ? t("rules.justificationsNone") : String(n))}
+          onChange={(maxJustifications) => set({ maxJustifications })}
+        />
+      </Cell>
+
       <SectionTitle className="mt-group">{t("rules.absences")}</SectionTitle>
       <Cell first last={false}>
         <Toggle

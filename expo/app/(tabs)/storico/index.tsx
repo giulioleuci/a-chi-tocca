@@ -10,14 +10,16 @@ import { EmptyState, SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { plural, useTabBottomPadding } from "@/lib/chrome";
+import { formatDaysAgo } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { cycleDetail, cycleStatus, cycleTitle, logItems, type LogItem } from "@/lib/log";
-import { currentPoolKey, listPools, poolCycles, poolHistory, poolView } from "@/lib/selectors";
-import { selectPool, useAppState } from "@/lib/store";
+import { currentPoolKey, listPools, poolCycles, poolHistory, poolView, waitingRows } from "@/lib/selectors";
+import { clearJustifications, selectPool, useAppState } from "@/lib/store";
 import { space } from "@/lib/theme";
+import { useUndoable } from "@/lib/undo";
 
-type Mode = "log" | "students" | "cycles";
+type Mode = "log" | "students" | "cycles" | "waiting";
 
 /** A row that opens something: a student's counters or a round. */
 interface LinkItem {
@@ -38,6 +40,7 @@ export default function HistoryScreen() {
   const state = useAppState();
   const { t } = useTranslation();
   const bottom = useTabBottomPadding();
+  const undoable = useUndoable();
   const [mode, setMode] = useState<Mode>("log");
   const now = Date.now();
   const pools = useMemo(() => listPools(state), [state]);
@@ -69,6 +72,19 @@ export default function HistoryScreen() {
           onPress: () => router.push({ pathname: "/studente", params: { pool: key, id: row.student.id } }),
         };
       }),
+    waiting: () => {
+      const rows = waitingRows(state, view);
+      return rows.map(({ row, totalCalls, days }, i) => ({
+        type: "link",
+        id: row.student.id,
+        title: row.student.name,
+        detail: totalCalls > 0 ? t(plural(totalCalls, "history.calls_one", "history.calls_other"), { n: totalCalls }) : undefined,
+        value: days === null ? t("history.neverCalled") : formatDaysAgo(days),
+        number: row.number,
+        ...edges(i, rows.length),
+        onPress: () => router.push({ pathname: "/studente", params: { pool: key, id: row.student.id } }),
+      }));
+    },
     cycles: () => {
       const cycles = poolCycles(state, key, now);
       return cycles.map((cycle, i) => ({
@@ -83,6 +99,7 @@ export default function HistoryScreen() {
     },
   };
   const items = builders[mode]();
+  const hasJustifications = poolHistory(state, key).some((r) => r.status === "JUSTIFIED");
 
   return (
     <FlatList
@@ -100,6 +117,7 @@ export default function HistoryScreen() {
                 { label: t("history.log"), value: "log" },
                 { label: t("history.students"), value: "students" },
                 { label: t("history.cycles"), value: "cycles" },
+                { label: t("history.waiting"), value: "waiting" },
               ]}
               value={mode}
               onChange={setMode}
@@ -122,8 +140,16 @@ export default function HistoryScreen() {
           </View>
         ) : mode === "log" && items.length > 0 ? (
           <View style={{ ...readable, paddingHorizontal: space.margin, marginTop: space.group }}>
+            {hasJustifications ? (
+              <Row
+                last={false}
+                title={t("history.clearJustifications")}
+                onPress={() => undoable(() => clearJustifications(key), () => t("toast.justificationsCleared"))}
+              />
+            ) : null}
             <Row
               destructive
+              first={!hasJustifications}
               title={t("history.clear")}
               onPress={() => router.push({ pathname: "/conferma", params: { action: "clearHistory", pool: key } })}
             />

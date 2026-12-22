@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { emptyState } from "./sample";
 import { appStateSchema, parseStudentList } from "./schemas";
 
 test("a pasted list gives one student per line, without numbering, blanks or doubles", () => {
@@ -29,4 +30,11 @@ test("data saved when a list had a single round in progress opens with that roun
       { cycleNumber: 2, startedAt: 20, resets: { s1: 5 }, closedAt: null },
     ],
   });
+});
+
+test("data saved before justifications existed loads with two per student, and list rules stay partial", () => {
+  const { maxJustifications: _dropped, ...oldRules } = emptyState().rules;
+  const parsed = appStateSchema.parse({ ...emptyState(), rules: oldRules, ruleOverrides: { "c|m": { cooldownDays: 3 } } });
+  expect(parsed.rules.maxJustifications).toBe(2);
+  expect(parsed.ruleOverrides["c|m"]).toEqual({ cooldownDays: 3 });
 });

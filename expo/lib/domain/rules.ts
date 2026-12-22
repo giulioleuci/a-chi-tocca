@@ -9,6 +9,7 @@ export const DEFAULT_RULES: RuleConfig = {
   excludeAbsentToday: true,
   absencesAffectCooldown: false,
   preventConsecutiveDays: false,
+  maxJustifications: 2,
 };
 
 /** One list: a class, with a subject when lists are kept per class and subject. */

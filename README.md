@@ -1,24 +1,92 @@
-# Android App Builder
+# A chi tocca
 
-Build me an Android app.
+**A chi tocca** è un'app per insegnanti che estrae a sorte gli studenti da interrogare, in modo equo e trasparente: ogni studente ha il suo turno, e l'app ricorda chi è già stato chiamato.
 
-This project was built with [Lovable](https://lovable.dev).
+Funziona su telefoni e tablet Android e su iPhone, **senza internet**: classi, studenti e chiamate restano solo sul dispositivo.
 
-## Build with Lovable
+## Schermate
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/44ee750c-e719-49eb-8a36-593424212f87).
+> Le schermate mostrano **dati fittizi di esempio**: classi, nomi degli studenti e chiamate sono inventati e non si riferiscono a persone reali.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+| Estrazione | Studente estratto | Gruppi casuali |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/estrai.png" width="240" alt="La lavagna con le liste, i giri e gli studenti da chiamare"> | <img src="docs/screenshots/estratto.png" width="240" alt="Uno studente estratto, con i pulsanti Salva chiamata, Sostituisci, Assente e Giustifica"> | <img src="docs/screenshots/gruppi.png" width="240" alt="La classe divisa in gruppi casuali da tre studenti"> |
 
-## Development
+| Chi manca da più tempo | Giri | Impostazioni |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/attesa.png" width="240" alt="Gli studenti ordinati per giorni dall'ultima chiamata"> | <img src="docs/screenshots/giri.png" width="240" alt="L'elenco dei giri attivi e chiusi di una lista"> | <img src="docs/screenshots/impostazioni.png" width="240" alt="Le impostazioni: aspetto, colore, liste, regole e backup"> |
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Cosa fa
+
+### Estrazione
+- Estrae uno o più studenti da una lista (una classe, oppure una classe e una materia).
+- Ogni studente estratto si può **salvare** come chiamato, **sostituire**, segnare **assente** o **giustificare**.
+- **Volontari**: se uno studente si offre, la chiamata si registra senza sorteggio e compare nello storico come «Volontario».
+- Le azioni di tutti i giorni si annullano con un tocco.
+
+### Giri
+- Un giro finisce quando tutti sono stati chiamati; poi ne parte uno nuovo.
+- Ogni lista può avere **più giri attivi insieme**, ciascuno con il suo nome (per esempio «Interrogazione» o «Esercitazione algebra»).
+- I giri si possono cambiare, rinominare, chiudere, riaprire ed eliminare.
+
+### Regole
+Le regole valgono per tutta l'app, e si possono cambiare per una singola classe o per una singola lista classe + materia:
+- chiamate per giro e giorni di pausa prima di richiamare lo stesso studente;
+- nuovo giro automatico dopo un certo numero di giorni;
+- equità: equo stretto, casuale pesato o casuale puro;
+- assenti di oggi esclusi, niente chiamate in giorni consecutivi;
+- **giustifiche**: quante ne ha ogni studente in quella lista. Chi si giustifica non viene estratto per tutto il giorno.
+
+### Gruppi casuali
+Divide la lista in gruppi a sorte, scegliendo quanti studenti per gruppo o quanti gruppi. Gli assenti di oggi restano fuori, e nessuno resta da solo.
+
+### Storico
+- **Registro** di tutte le chiamate, giorno per giorno.
+- **Studenti**: chiamate e assenze di ciascuno.
+- **Giri**: i giri attivi e quelli chiusi.
+- **Attesa**: chi manca da più tempo, a partire da chi non è mai stato chiamato.
+
+### Classi e materie
+- Classi, materie e studenti si creano dalla scheda Classi; l'elenco di una classe si può incollare, un nome per riga.
+- Ciò che ha chiamate nello storico non viene mai cancellato davvero, così lo storico resta leggibile.
+
+### Aspetto e backup
+- Tema automatico, chiaro o scuro, e sei colori.
+- Backup in un file che si salva e si ripristina a mano.
+
+## Privacy
+
+L'app non ha un server e non fa chiamate di rete. Tutti i dati restano sul dispositivo; escono solo con il file di backup che l'insegnante sceglie di esportare.
+
+## Com'è fatta
+
+- [Expo](https://expo.dev) (React Native) con Expo Router e TypeScript
+- NativeWind per lo stile
+- Zod e react-hook-form per controllare ciò che si scrive e i file di backup
+- Dati salvati sul dispositivo con AsyncStorage
+
+```text
+expo/
+  app/            schermate
+  components/     componenti condivisi
+  lib/domain/     regole di estrazione, giri, gruppi e attesa (TypeScript puro, con i test)
+  lib/store/      dati dell'app e salvataggio sul dispositivo
+  lib/language/   testi in italiano
+docs/screenshots/ schermate di questo README
+```
+
+## Sviluppo
+
+Serve [Bun](https://bun.sh).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+cd expo
+bun install
+bun run dev        # apre l'app nel browser
+bun run android    # apre l'app su un emulatore o un telefono Android
+bun test           # test delle regole
 ```
+
+---
+
+Progetto costruito con [Lovable](https://lovable.dev).

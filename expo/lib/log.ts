@@ -34,7 +34,7 @@ export function logItems(state: AppState, key: string, records: ExtractionHistor
       id: r.id,
       title: students.get(r.studentId) ?? translate("history.deletedStudent"),
       detail: showCycle ? `${time} · ${titles.get(r.cycleNumber) ?? cycleTitle(r)}` : time,
-      value: translate(`history.status.${r.status}`),
+      value: translate(r.volunteer ? "history.volunteer" : `history.status.${r.status}`),
       number: numbers.get(r.studentId) ?? null,
       first,
       last,

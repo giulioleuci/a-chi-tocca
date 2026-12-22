@@ -127,6 +127,8 @@ export default function RootLayout() {
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="regole" options={{ headerShown: true, title: translate("rules.title") }} />
                     <Stack.Screen name="giro" options={{ headerShown: true, title: translate("cycles.title") }} />
+                    <Stack.Screen name="gruppi" options={{ headerShown: true, title: translate("groups.title") }} />
+                    <Stack.Screen name="volontario" options={{ ...sheet, title: translate("volunteer.title") }} />
                     <Stack.Screen name="studente" options={{ ...sheet, title: translate("student.sheetTitle") }} />
                     <Stack.Screen name="conferma" options={{ ...sheet, title: translate("confirm.title") }} />
                     <Stack.Screen name="classe-form" options={{ ...sheet, title: translate("classForm.title") }} />

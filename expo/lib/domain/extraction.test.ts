@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { computeStatuses, drawStudents, resolveCycle, type PoolInput } from "./extraction";
+import { canJustify, computeStatuses, drawStudents, resolveCycle, type PoolInput } from "./extraction";
 import { DEFAULT_RULES } from "./rules";
 import type { ExtractionHistoryEntity, HistoryStatus, RuleConfig } from "./types";
 
@@ -249,5 +249,42 @@ describe("edge cases", () => {
     const history = [rec("s1", at(18))];
     expect(state(pool({ history }), "s1")).toBe("completed");
     expect(state(pool({ history, resets: { s1: at(19) } }), "s1")).toBe("eligible");
+  });
+});
+
+describe("justifications", () => {
+  test("a student justified today is not drawn, whatever the absence rule says", () => {
+    const input = pool({ rules: { excludeAbsentToday: false }, history: [rec("s1", at(20, 8), "JUSTIFIED")] });
+    expect(state(input, "s1")).toBe("justified");
+    for (let i = 0; i < 40; i += 1) {
+      expect(drawStudents(input, 5, { random: seeded(i) }).picked.map((p) => p.studentId)).not.toContain("s1");
+    }
+  });
+
+  test("the day after, the student is back in the draw and the justification stays used", () => {
+    const input = pool({ history: [rec("s1", at(19), "JUSTIFIED")] });
+    const s1 = computeStatuses(input).find((s) => s.studentId === "s1");
+    expect(s1?.state).toBe("eligible");
+    expect(s1?.justifications).toBe(1);
+  });
+
+  test("a justification is not a call", () => {
+    const s1 = computeStatuses(pool({ history: [rec("s1", at(19), "JUSTIFIED")] })).find((s) => s.studentId === "s1");
+    expect(s1?.callsInCycle).toBe(0);
+    expect(s1?.totalCalls).toBe(0);
+  });
+
+  test("a student can justify only while some of the list's justifications are left", () => {
+    const used = [rec("s1", at(10), "JUSTIFIED"), rec("s1", at(12), "JUSTIFIED")];
+    const [two] = computeStatuses(pool({ studentIds: ["s1"], history: used }));
+    expect(canJustify(two, { ...DEFAULT_RULES, maxJustifications: 2 })).toBe(false);
+    expect(canJustify(two, { ...DEFAULT_RULES, maxJustifications: 3 })).toBe(true);
+    const [none] = computeStatuses(pool({ studentIds: ["s1"] }));
+    expect(canJustify(none, { ...DEFAULT_RULES, maxJustifications: 0 })).toBe(false);
+  });
+
+  test("justifications used in every round of the list count together", () => {
+    const [s1] = computeStatuses(pool({ studentIds: ["s1"], history: [rec("s1", at(3), "JUSTIFIED", 1), rec("s1", at(12), "JUSTIFIED", 2)] }));
+    expect(s1.justifications).toBe(2);
   });
 });

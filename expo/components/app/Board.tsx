@@ -23,10 +23,13 @@ interface BoardProps {
   onSave: (row: PoolRow) => void;
   onReplace: (row: PoolRow) => void;
   onAbsent: (row: PoolRow) => void;
+  /** Shown only for a student with a justification left. */
+  onJustify: (row: PoolRow) => void;
+  canJustify: (row: PoolRow) => boolean;
 }
 
 /** The blackboard: today's names are chalked here, and drawn students wait on it until they are saved. */
-export function Board({ picker, cycles, view, staged, rolling, topInset, onSave, onReplace, onAbsent }: BoardProps) {
+export function Board({ picker, cycles, view, staged, rolling, topInset, onSave, onReplace, onAbsent, onJustify, canJustify }: BoardProps) {
   const c = useThemeColors();
   const { t } = useTranslation();
   const now = Date.now();
@@ -85,11 +88,25 @@ export function Board({ picker, cycles, view, staged, rolling, topInset, onSave,
                     </Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: "row", gap: space.stack }}>
-                  <BoardButton label={t("draw.saveOne")} onPress={() => onSave(row)} primary grow={1.5} />
-                  <BoardButton label={t("draw.replace")} onPress={() => onReplace(row)} />
-                  <BoardButton label={t("draw.absent")} onPress={() => onAbsent(row)} />
-                </View>
+                {canJustify(row) ? (
+                  // Four actions do not fit one line: saving the call takes its own.
+                  <View style={{ gap: space.stack }}>
+                    <View style={{ flexDirection: "row" }}>
+                      <BoardButton label={t("draw.saveOne")} onPress={() => onSave(row)} primary />
+                    </View>
+                    <View style={{ flexDirection: "row", gap: space.stack }}>
+                      <BoardButton label={t("draw.replace")} onPress={() => onReplace(row)} />
+                      <BoardButton label={t("draw.absent")} onPress={() => onAbsent(row)} />
+                      <BoardButton label={t("draw.justify")} onPress={() => onJustify(row)} />
+                    </View>
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: "row", gap: space.stack }}>
+                    <BoardButton label={t("draw.saveOne")} onPress={() => onSave(row)} primary grow={1.5} />
+                    <BoardButton label={t("draw.replace")} onPress={() => onReplace(row)} />
+                    <BoardButton label={t("draw.absent")} onPress={() => onAbsent(row)} />
+                  </View>
+                )}
               </Animated.View>
             ))
           ) : view && view.today.length > 0 ? (

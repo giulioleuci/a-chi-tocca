@@ -26,3 +26,10 @@ export function formatDayIndex(day: number, now: number): string {
 export function formatDate(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
 }
+
+/** "oggi", "ieri" or "12 giorni fa". */
+export function formatDaysAgo(days: number): string {
+  if (days <= 0) return translate("date.today");
+  if (days === 1) return translate("date.yesterday");
+  return translate("history.daysAgo", { n: days });
+}
