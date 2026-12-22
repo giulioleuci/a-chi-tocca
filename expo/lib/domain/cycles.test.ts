@@ -1,7 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { listCycles, newPool, nextCycleNumber, switchCycle } from "./cycles";
-import { computeStatuses, drawStudents } from "./extraction";
+import {
+  adoptLoggedCycles,
+  closeCycle,
+  currentCycle,
+  deleteCycle,
+  listCycles,
+  newPool,
+  renameCycle,
+  reopenCycle,
+  selectCycle,
+  startCycle,
+  succeedCycle,
+} from "./cycles";
+import { computeStatuses } from "./extraction";
 import { DEFAULT_RULES } from "./rules";
 import type { ExtractionHistoryEntity, PoolState } from "./types";
 
@@ -11,68 +23,116 @@ function call(studentId: string, cycleNumber: number, daysAgo = 5): ExtractionHi
   seq += 1;
   return { id: `h${seq}`, timestamp: NOW - daysAgo * 86_400_000, studentId, classId: "c", subjectId: null, status: "CONFIRMED", cycleNumber };
 }
+const active = (pool: PoolState) => pool.cycles.filter((c) => c.closedAt === null).map((c) => c.cycleNumber);
+const states = (pool: PoolState, history: ExtractionHistoryEntity[]) => {
+  const cycle = currentCycle(pool);
+  return computeStatuses({
+    studentIds: ["s1", "s2"],
+    history,
+    rules: DEFAULT_RULES,
+    cycle: { cycleNumber: cycle.cycleNumber, cycleStartedAt: cycle.startedAt },
+    resets: cycle.resets,
+    now: NOW,
+  }).map((s) => s.state);
+};
 
-describe("closing a round", () => {
-  test("the closed round is saved and the next number starts", () => {
-    const history = [call("s1", 1)];
-    const pool = switchCycle({ ...newPool(0), resets: { s2: 5 } }, nextCycleNumber(newPool(0), history), history, NOW);
-    expect(pool.cycleNumber).toBe(2);
-    expect(pool.resets).toEqual({});
-    expect(pool.closed).toEqual([{ cycleNumber: 1, closedAt: NOW, resets: { s2: 5 } }]);
+describe("several active rounds in one list", () => {
+  const history = [call("s1", 1)];
+  const two = startCycle(newPool(0), history, NOW, "Interrogazione");
+
+  test("a new round is added next to the one already active, with its own name, and is put in use", () => {
+    expect(active(two)).toEqual([1, 2]);
+    expect(two.current).toBe(2);
+    expect(currentCycle(two).name).toBe("Interrogazione");
   });
 
-  test("a round without any record is not kept", () => {
-    const pool = switchCycle(newPool(0), 2, [], NOW);
-    expect(pool.closed).toEqual([]);
-    expect(listCycles(pool, []).map((c) => c.cycleNumber)).toEqual([2]);
+  test("each active round counts its own calls: switching shows who is still to call in that round", () => {
+    expect(states(two, history)).toEqual(["eligible", "eligible"]);
+    expect(states(selectCycle(two, 1), history)).toEqual(["completed", "eligible"]);
+  });
+
+  test("a round can be renamed, and an empty name takes the name away", () => {
+    expect(currentCycle(renameCycle(two, 2, " Esercitazione algebra ")).name).toBe("Esercitazione algebra");
+    expect(currentCycle(renameCycle(two, 2, "  ")).name).toBeUndefined();
+  });
+});
+
+describe("closing a round", () => {
+  const two = startCycle(newPool(0), [call("s1", 1)], NOW, "Interrogazione");
+  const history = [call("s1", 1), call("s2", 2)];
+
+  test("closing the round in use hands over to another active round, and the closed one is kept", () => {
+    const pool = closeCycle(two, 2, history, NOW);
+    expect(pool.current).toBe(1);
+    expect(active(pool)).toEqual([1]);
+    expect(pool.cycles.find((c) => c.cycleNumber === 2)?.closedAt).toBe(NOW);
+  });
+
+  test("closing a round that is not in use leaves the one in use alone", () => {
+    expect(closeCycle(two, 1, history, NOW).current).toBe(2);
+  });
+
+  test("closing the only active round starts a new one with the same name, so there is always one to draw from", () => {
+    const pool = closeCycle(closeCycle(two, 1, history, NOW), 2, history, NOW);
+    expect(active(pool)).toEqual([3]);
+    expect(currentCycle(pool).name).toBe("Interrogazione");
+  });
+
+  test("a closed round cannot be put in use without reopening it", () => {
+    expect(selectCycle(closeCycle(two, 1, history, NOW), 1).current).toBe(2);
   });
 });
 
 describe("reopening a closed round", () => {
-  const history = [call("s1", 1), call("s2", 1), call("s3", 2)];
-  const closedOne: PoolState = { cycleNumber: 2, cycleStartedAt: 0, resets: {}, closed: [{ cycleNumber: 1, closedAt: 10, resets: { s2: NOW } }] };
-  const reopened = switchCycle(closedOne, 1, history, NOW);
+  const history = [call("s1", 1), call("s2", 2)];
+  const closed = closeCycle(startCycle(newPool(0), [], NOW), 1, history, NOW);
+  const reopened = reopenCycle(closed, 1);
 
-  test("it becomes the round in progress, with its calls and its put-back students", () => {
-    expect(reopened.cycleNumber).toBe(1);
-    expect(reopened.resets).toEqual({ s2: NOW });
-    const statuses = computeStatuses({
-      studentIds: ["s1", "s2", "s3"],
-      history,
-      rules: DEFAULT_RULES,
-      cycle: reopened,
-      resets: reopened.resets,
-      now: NOW,
-    });
-    expect(statuses.map((s) => s.state)).toEqual(["completed", "eligible", "eligible"]);
-  });
-
-  test("the round that was in progress is closed and saved, so it can be reopened too", () => {
-    expect(reopened.closed.map((c) => c.cycleNumber)).toEqual([2]);
-    expect(switchCycle(reopened, 2, history, NOW).cycleNumber).toBe(2);
-  });
-
-  test("a new round after a reopened one never reuses the number of a saved round", () => {
-    expect(nextCycleNumber(reopened, history)).toBe(3);
-    const all = [...history, call("s2", 1, 0), call("s3", 1, 0)];
-    const result = drawStudents(
-      { studentIds: ["s1", "s2", "s3"], history: all, rules: DEFAULT_RULES, cycle: reopened, resets: {}, now: NOW, nextCycleNumber: nextCycleNumber(reopened, all) },
-      1,
-    );
-    expect(result.warnings).toContain("NEW_CYCLE");
-    expect(result.cycle.cycleNumber).toBe(3);
+  test("it is active again with its calls and in use, and the other active rounds stay active", () => {
+    expect(reopened.current).toBe(1);
+    expect(active(reopened)).toEqual([1, 2]);
+    expect(states(reopened, history)).toEqual(["completed", "eligible"]);
   });
 });
 
-test("the list of rounds shows the one in progress first, then the closed ones from the latest", () => {
+test("when everyone has been called the round is closed and followed by a new one with the same name", () => {
+  const pool = succeedCycle(startCycle(newPool(0), [], NOW, "Interrogazione"), [call("s1", 2)], NOW);
+  expect(pool.current).toBe(3);
+  expect(currentCycle(pool).name).toBe("Interrogazione");
+  expect(active(pool)).toEqual([1, 3]);
+});
+
+describe("deleting a round", () => {
+  test("the round is gone and another active one is in use", () => {
+    const pool = deleteCycle(startCycle(newPool(0), [], NOW), 2, [], NOW);
+    expect(pool.cycles.map((c) => c.cycleNumber)).toEqual([1]);
+    expect(pool.current).toBe(1);
+  });
+
+  test("deleting the last round leaves a fresh empty one", () => {
+    const pool = deleteCycle(newPool(0), 1, [], NOW);
+    expect(active(pool)).toHaveLength(1);
+  });
+});
+
+test("the list of rounds shows the active ones first, then the closed ones, each from the latest", () => {
   const history = [call("s1", 1, 9), call("s2", 1, 7), call("s1", 2, 3)];
-  const pool: PoolState = { cycleNumber: 3, cycleStartedAt: 0, resets: {}, closed: [{ cycleNumber: 2, closedAt: 50, resets: {} }] };
-  const cycles = listCycles(pool, history);
-  expect(cycles.map((c) => [c.cycleNumber, c.open, c.calls, c.closedAt])).toEqual([
-    [3, true, 0, null],
-    [2, false, 1, 50],
-    [1, false, 2, null],
+  let pool = startCycle(startCycle(startCycle(newPool(0), [], NOW), history, NOW, "Interrogazione"), history, NOW);
+  pool = selectCycle(closeCycle(closeCycle(pool, 1, history, NOW), 4, history, NOW), 2);
+  expect(listCycles(pool, history).map((c) => [c.cycleNumber, c.active, c.current, c.calls])).toEqual([
+    [3, true, false, 0],
+    [2, true, true, 1],
+    [4, false, false, 0],
+    [1, false, false, 2],
   ]);
-  expect(cycles[2].firstCallAt).toBe(history[0].timestamp);
-  expect(cycles[2].lastCallAt).toBe(history[1].timestamp);
+  expect(listCycles(pool, history)[0].name).toBe("Interrogazione");
+});
+
+test("rounds found only in the log become closed rounds of their list", () => {
+  const history = [call("s1", 1, 9), call("s2", 1, 7)];
+  const pools = adoptLoggedCycles({ "c|": { current: 2, cycles: [{ cycleNumber: 2, startedAt: 0, resets: {}, closedAt: null }] } }, history);
+  expect(pools["c|"].cycles.map((c) => [c.cycleNumber, c.closedAt])).toEqual([
+    [1, history[1].timestamp],
+    [2, null],
+  ]);
 });

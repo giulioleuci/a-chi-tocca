@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Board } from "@/components/app/Board";
+import { CyclePicker } from "@/components/app/CyclePicker";
 import { GroupingSwitch } from "@/components/app/GroupingSwitch";
 import { Cell, Row, SectionTitle } from "@/components/app/List";
 import { PoolPicker } from "@/components/app/PoolPicker";
@@ -19,15 +20,16 @@ import { impact, success, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { useReduceMotion } from "@/lib/motion";
-import { currentPoolKey, listPools, poolView, type PoolRow } from "@/lib/selectors";
+import { cycleTitle } from "@/lib/log";
+import { currentPoolKey, listPools, poolCycles, poolView, type PoolRow } from "@/lib/selectors";
 import {
   absentStaged,
   cancelStaging,
-  closeCycle,
   draw,
   replaceStaged,
   saveAllStaged,
   saveStaged,
+  selectCycle,
   selectPool,
   setBatchSize,
   useAppState,
@@ -120,10 +122,6 @@ export default function DrawScreen() {
     success();
   }
 
-  function onCloseCycle(poolKey: string, n: number) {
-    undoable(() => closeCycle(poolKey), (next) => t("toast.cycleClosed", { n, next }));
-  }
-
   if (pools.length === 0) {
     return (
       <View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: bottom }}>
@@ -155,6 +153,15 @@ export default function DrawScreen() {
       <StatusBar style="light" />
       <Board
         picker={<PoolPicker pools={pools} selected={key} onSelect={selectPool} onBoard />}
+        cycles={
+          key ? (
+            <CyclePicker
+              cycles={poolCycles(state, key, now).filter((c) => c.active)}
+              onSelect={(n) => selectCycle(key, n)}
+              onAdd={() => router.push({ pathname: "/giro-form", params: { pool: key } })}
+            />
+          ) : null
+        }
         view={view}
         staged={staged}
         rolling={rolling}
@@ -226,9 +233,10 @@ export default function DrawScreen() {
             <Row
               first
               last={false}
-              title={t("cycles.close")}
-              value={t("draw.cycle", { n: view.cycle.cycleNumber })}
-              onPress={() => onCloseCycle(key, view.cycle.cycleNumber)}
+              title={t("cycles.manage")}
+              value={cycleTitle(view.cycle)}
+              chevron
+              onPress={() => router.push({ pathname: "/giro", params: { pool: key, n: String(view.cycle.cycleNumber) } })}
             />
             <Row first={false} last title={t("draw.listRules")} chevron onPress={() => router.push({ pathname: "/regole", params: { scope: key } })} />
           </View>

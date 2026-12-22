@@ -1,11 +1,14 @@
 import { z } from "zod";
 
+import { adoptLoggedCycles } from "./domain/cycles";
 import { ACCENT_IDS } from "./domain/types";
 
 // Messages are translation keys from lib/language/it.json.
 export const nameSchema = z.string().trim().min(1, "error.nameRequired").max(60, "error.nameTooLong");
 
 export const nameFormSchema = z.object({ name: nameSchema });
+/** A name that can be left empty, such as a round's. */
+export const optionalNameFormSchema = z.object({ name: z.string().trim().max(60, "error.nameTooLong") });
 export type NameForm = z.infer<typeof nameFormSchema>;
 
 export const importFormSchema = z.object({
@@ -42,7 +45,35 @@ const ruleSchema = z.object({
   preventConsecutiveDays: z.boolean(),
 });
 
-export const appStateSchema = z.object({
+const resetsSchema = z.record(z.string(), z.number());
+
+const cycleSchema = z.object({
+  cycleNumber: z.number().int(),
+  name: z.string().optional(),
+  startedAt: z.number(),
+  resets: resetsSchema,
+  closedAt: z.number().nullable(),
+});
+
+// Data saved when a list had one round in progress and, at most, a list of closed ones.
+const legacyPoolSchema = z
+  .object({
+    cycleNumber: z.number().int(),
+    cycleStartedAt: z.number(),
+    resets: resetsSchema,
+    closed: z.array(z.object({ cycleNumber: z.number().int(), closedAt: z.number(), resets: resetsSchema })).default([]),
+  })
+  .transform((old) => ({
+    current: old.cycleNumber,
+    cycles: [
+      ...old.closed.map((c) => ({ ...c, startedAt: c.closedAt })),
+      { cycleNumber: old.cycleNumber, startedAt: old.cycleStartedAt, resets: old.resets, closedAt: null },
+    ],
+  }));
+
+const poolSchema = z.union([z.object({ current: z.number().int(), cycles: z.array(cycleSchema) }), legacyPoolSchema]);
+
+const appStateObject = z.object({
   version: z.literal(1),
   classes: z.array(
     z.object({ id: z.string(), name: z.string(), subjectIds: z.array(z.string()), deletedAt: z.number().optional() }),
@@ -64,18 +95,7 @@ export const appStateSchema = z.object({
       manual: z.boolean().optional(),
     }),
   ),
-  pools: z.record(
-    z.string(),
-    z.object({
-      cycleNumber: z.number().int(),
-      cycleStartedAt: z.number(),
-      resets: z.record(z.string(), z.number()),
-      // Absent in data saved before rounds could be closed and reopened.
-      closed: z
-        .array(z.object({ cycleNumber: z.number().int(), closedAt: z.number(), resets: z.record(z.string(), z.number()) }))
-        .default([]),
-    }),
-  ),
+  pools: z.record(z.string(), poolSchema),
   rules: ruleSchema,
   ruleOverrides: z.record(z.string(), ruleSchema.partial()),
   settings: z.object({
@@ -95,6 +115,9 @@ export const appStateSchema = z.object({
     })
     .nullable(),
 });
+
+// Rounds that only the log knows about (data from before rounds were saved) become closed rounds.
+export const appStateSchema = appStateObject.transform((state) => ({ ...state, pools: adoptLoggedCycles(state.pools, state.history) }));
 
 export const backupSchema = z.object({
   app: z.literal("a-chi-tocca"),

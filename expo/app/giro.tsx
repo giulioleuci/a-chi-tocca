@@ -3,18 +3,19 @@ import { FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LogRow } from "@/components/app/LogRow";
+import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { formatDate } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
-import { cycleDetail, logItems } from "@/lib/log";
+import { cycleDetail, cycleStatus, cycleTitle, logItems } from "@/lib/log";
 import { listPools, poolCycles, poolHistory, poolLabel } from "@/lib/selectors";
-import { closeCycle, reopenCycle, useAppState } from "@/lib/store";
+import { closeCycle, deleteCycle, reopenCycle, selectCycle, useAppState } from "@/lib/store";
 import { space } from "@/lib/theme";
 import { useUndoable } from "@/lib/undo";
 
-/** One round of a list: its calls, and the button that closes it or reopens it. */
+/** One round of a list: its calls, and everything the teacher can do with it. */
 export default function CycleScreen() {
   const { pool, n } = useLocalSearchParams<{ pool: string; n: string }>();
   const state = useAppState();
@@ -35,30 +36,44 @@ export default function CycleScreen() {
   }
 
   const key = info.key;
+  const name = cycleTitle(cycle);
   const records = poolHistory(state, key).filter((r) => r.cycleNumber === number);
-  const status = cycle.open
-    ? t("cycles.open")
-    : cycle.closedAt !== null
-      ? t("cycles.closedOn", { when: formatDate(cycle.closedAt) })
-      : t("cycles.closed");
+  const status = cycle.closedAt !== null ? t("cycles.closedOn", { when: formatDate(cycle.closedAt) }) : cycleStatus(cycle);
 
-  function onClose() {
-    undoable(() => closeCycle(key), (next) => t("toast.cycleClosed", { n: number, next }));
+  /** A change with Undo that leaves this screen. */
+  const leave = (action: () => void, toast: "toast.cycleClosed" | "toast.cycleReopened" | "toast.cycleDeleted") => {
+    undoable(action, () => t(toast, { name }));
     router.back();
-  }
-
-  function onReopen() {
-    undoable(() => reopenCycle(key, number), () => t("toast.cycleReopened", { n: number }));
-    router.back();
-  }
+  };
 
   return (
     <>
-      <Stack.Screen options={{ title: t("draw.cycle", { n: number }) }} />
+      <Stack.Screen options={{ title: name }} />
+      <HeaderActions
+        actions={[
+          {
+            icon: "ellipsis.circle",
+            label: t("common.more"),
+            menu: [
+              {
+                label: t("cycles.rename"),
+                icon: "pencil",
+                onPress: () => router.push({ pathname: "/giro-form", params: { pool: key, n: String(number) } }),
+              },
+              {
+                label: t("cycles.delete"),
+                icon: "trash",
+                destructive: true,
+                onPress: () => leave(() => deleteCycle(key, number), "toast.cycleDeleted"),
+              },
+            ],
+          },
+        ]}
+      />
       <FlatList
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
-        data={logItems(state, info.classId, records, now, false)}
+        data={logItems(state, key, records, now, false)}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingTop: space.margin, paddingBottom: space.margin + insets.bottom }}
         ListHeaderComponent={
@@ -68,10 +83,32 @@ export default function CycleScreen() {
               {status}
             </Text>
             <Text className="text-[17px] text-foreground">{cycleDetail(cycle)}</Text>
-            <Button className="mt-stack min-h-[52px]" variant={cycle.open ? "tinted" : "default"} onPress={cycle.open ? onClose : onReopen}>
-              {t(cycle.open ? "cycles.close" : "cycles.reopen")}
-            </Button>
-            <Text className="text-[15px] text-muted-foreground">{t(cycle.open ? "cycles.closeHint" : "cycles.reopenHint")}</Text>
+            <View className="mt-stack gap-stack">
+              {!cycle.active ? (
+                <Button className="min-h-[52px]" onPress={() => leave(() => reopenCycle(key, number), "toast.cycleReopened")}>
+                  {t("cycles.reopen")}
+                </Button>
+              ) : null}
+              {cycle.active && !cycle.current ? (
+                <Button
+                  className="min-h-[52px]"
+                  onPress={() => {
+                    selectCycle(key, number);
+                    router.back();
+                  }}
+                >
+                  {t("cycles.switch")}
+                </Button>
+              ) : null}
+              {cycle.active ? (
+                <Button variant="tinted" onPress={() => leave(() => closeCycle(key, number), "toast.cycleClosed")}>
+                  {t("cycles.close")}
+                </Button>
+              ) : null}
+            </View>
+            <Text className="text-[15px] text-muted-foreground">
+              {t(cycle.current ? "cycles.currentHint" : cycle.active ? "cycles.activeHint" : "cycles.closedHint")}
+            </Text>
           </View>
         }
         ListEmptyComponent={

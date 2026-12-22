@@ -13,6 +13,8 @@ import { Token } from "./Token";
 interface BoardProps {
   /** The list picker, laid across the top of the board. */
   picker: ReactNode;
+  /** The list's active rounds, under the list picker. */
+  cycles: ReactNode;
   view: PoolView | null;
   staged: { row: PoolRow; fallback: boolean }[];
   /** A name flickering by while the draw runs. */
@@ -24,7 +26,7 @@ interface BoardProps {
 }
 
 /** The blackboard: today's names are chalked here, and drawn students wait on it until they are saved. */
-export function Board({ picker, view, staged, rolling, topInset, onSave, onReplace, onAbsent }: BoardProps) {
+export function Board({ picker, cycles, view, staged, rolling, topInset, onSave, onReplace, onAbsent }: BoardProps) {
   const c = useThemeColors();
   const { t } = useTranslation();
   const now = Date.now();
@@ -34,15 +36,13 @@ export function Board({ picker, view, staged, rolling, topInset, onSave, onRepla
   return (
     <View style={{ backgroundColor: c.board, paddingTop: topInset + space.item, paddingBottom: space.margin }}>
       {picker}
-      <View style={{ ...readable, paddingHorizontal: space.margin, marginTop: space.margin }}>
+      <View style={{ marginTop: space.item }}>{cycles}</View>
+      <View style={{ ...readable, paddingHorizontal: space.margin, marginTop: space.inset }}>
         {view ? (
           <View>
-            <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-              <Text style={{ fontSize: 15, fontWeight: "700", color: c.chalkAccent }}>{t("draw.cycle", { n: view.cycle.cycleNumber })}</Text>
-              <Text style={{ fontSize: 15, color: c.chalkMuted, fontVariant: ["tabular-nums"] }}>
-                {t("draw.progress", { done: view.done, total })}
-              </Text>
-            </View>
+            <Text style={{ fontSize: 15, color: c.chalkMuted, fontVariant: ["tabular-nums"] }}>
+              {t("draw.progress", { done: view.done, total })}
+            </Text>
             <View
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"

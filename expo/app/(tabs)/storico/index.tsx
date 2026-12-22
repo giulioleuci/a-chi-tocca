@@ -7,11 +7,12 @@ import { LogRow } from "@/components/app/LogRow";
 import { PoolPicker } from "@/components/app/PoolPicker";
 import { Token } from "@/components/app/Token";
 import { EmptyState, SegmentedControl } from "@/components/native";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { plural, useTabBottomPadding } from "@/lib/chrome";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
-import { cycleDetail, logItems, type LogItem } from "@/lib/log";
+import { cycleDetail, cycleStatus, cycleTitle, logItems, type LogItem } from "@/lib/log";
 import { currentPoolKey, listPools, poolCycles, poolHistory, poolView } from "@/lib/selectors";
 import { selectPool, useAppState } from "@/lib/store";
 import { space } from "@/lib/theme";
@@ -53,7 +54,7 @@ export default function HistoryScreen() {
 
   const edges = (i: number, length: number) => ({ first: i === 0, last: i === length - 1 });
   const builders: Record<Mode, () => Item[]> = {
-    log: () => logItems(state, view.info.classId, poolHistory(state, key), now),
+    log: () => logItems(state, key, poolHistory(state, key), now),
     students: () =>
       view.rows.map((row, i) => {
         const a = row.status.absences;
@@ -73,9 +74,9 @@ export default function HistoryScreen() {
       return cycles.map((cycle, i) => ({
         type: "link",
         id: `cycle_${cycle.cycleNumber}`,
-        title: t("draw.cycle", { n: cycle.cycleNumber }),
+        title: cycleTitle(cycle),
         detail: cycleDetail(cycle),
-        value: t(cycle.open ? "cycles.open" : "cycles.closed"),
+        value: cycleStatus(cycle),
         ...edges(i, cycles.length),
         onPress: () => router.push({ pathname: "/giro", params: { pool: key, n: String(cycle.cycleNumber) } }),
       }));
@@ -113,7 +114,13 @@ export default function HistoryScreen() {
         </View>
       }
       ListFooterComponent={
-        mode === "log" && items.length > 0 ? (
+        mode === "cycles" ? (
+          <View style={{ ...readable, paddingHorizontal: space.margin, marginTop: space.margin }}>
+            <Button variant="tinted" onPress={() => router.push({ pathname: "/giro-form", params: { pool: key } })}>
+              {t("cycles.new")}
+            </Button>
+          </View>
+        ) : mode === "log" && items.length > 0 ? (
           <View style={{ ...readable, paddingHorizontal: space.margin, marginTop: space.group }}>
             <Row
               destructive

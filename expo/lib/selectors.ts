@@ -1,7 +1,7 @@
-import { listCycles, newPool, nextCycleNumber, switchCycle, type CycleSummary } from "./domain/cycles";
+import { currentCycle, ensureActive, listCycles, newPool, succeedCycle, type CycleSummary } from "./domain/cycles";
 import { computeStatuses, dayIndex, resolveCycle, type CycleState, type StudentStatus } from "./domain/extraction";
 import { parsePoolKey, poolKey, resolveRules } from "./domain/rules";
-import type { AppState, ExtractionHistoryEntity, PoolState, RuleConfig, StudentEntity } from "./domain/types";
+import type { AppState, Cycle, ExtractionHistoryEntity, PoolState, RuleConfig, StudentEntity } from "./domain/types";
 
 export interface PoolInfo {
   key: string;
@@ -64,12 +64,17 @@ export function poolRules(state: AppState, key: string): RuleConfig {
   return resolveRules(state.rules, state.ruleOverrides, classId, subjectId);
 }
 
-/** The list's rounds as of `now`: an expired round is already closed and the next one in progress. */
+/** A round in the shape the draw rules read. */
+export function cycleState(cycle: Cycle): CycleState {
+  return { cycleNumber: cycle.cycleNumber, cycleStartedAt: cycle.startedAt };
+}
+
+/** The list's rounds as of `now`: when the round in use has expired, it is already closed and its follow-up in use. */
 export function poolState(state: AppState, key: string, now: number): PoolState {
-  const saved = state.pools[key] ?? newPool(now);
-  if (!resolveCycle(saved, poolRules(state, key), now).expired) return saved;
   const history = poolHistory(state, key);
-  return switchCycle(saved, nextCycleNumber(saved, history), history, now);
+  const pool = ensureActive(state.pools[key] ?? newPool(now), history, now);
+  const expired = resolveCycle(cycleState(currentCycle(pool)), poolRules(state, key), now).expired;
+  return expired ? succeedCycle(pool, history, now) : pool;
 }
 
 export function poolCycles(state: AppState, key: string, now: number): CycleSummary[] {
@@ -95,7 +100,8 @@ export interface PoolRow {
 export interface PoolView {
   info: PoolInfo;
   rules: RuleConfig;
-  cycle: CycleState;
+  /** The round in use. */
+  cycle: Cycle;
   rows: PoolRow[];
   /** Students whose round is done. */
   done: number;
@@ -109,8 +115,15 @@ export function poolView(state: AppState, key: string, now: number): PoolView | 
   const members = poolMembers(state, key);
   const history = poolHistory(state, key);
   const rules = poolRules(state, key);
-  const cycle = poolState(state, key, now);
-  const statuses = computeStatuses({ studentIds: members.map((s) => s.id), history, rules, cycle, resets: cycle.resets, now });
+  const cycle = currentCycle(poolState(state, key, now));
+  const statuses = computeStatuses({
+    studentIds: members.map((s) => s.id),
+    history,
+    rules,
+    cycle: cycleState(cycle),
+    resets: cycle.resets,
+    now,
+  });
   const numbers = registerNumbers(state, info.classId);
   const rows = members.map((student, i) => ({ student, number: numbers.get(student.id) ?? i + 1, status: statuses[i] }));
   const today = dayIndex(now);

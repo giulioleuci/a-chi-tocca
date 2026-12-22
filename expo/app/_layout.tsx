@@ -132,6 +132,7 @@ export default function RootLayout() {
                     <Stack.Screen name="classe-form" options={{ ...sheet, title: translate("classForm.title") }} />
                     <Stack.Screen name="studente-form" options={{ ...sheet, title: translate("studentForm.title") }} />
                     <Stack.Screen name="materia-form" options={{ ...sheet, title: translate("subjectForm.title") }} />
+                    <Stack.Screen name="giro-form" options={{ ...sheet, title: translate("cycleForm.title") }} />
                     <Stack.Screen name="importa" options={{ ...sheet, title: translate("import.title") }} />
                   </Stack>
                 </ExpandHost>

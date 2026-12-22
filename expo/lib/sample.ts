@@ -96,9 +96,14 @@ export function createSampleState(now: number): AppState {
   };
   const pools: Record<string, PoolState> = {};
   const start = (classId: string, subjectId: string, cycleNumber: number, daysAgo: number) => {
-    const cycleStartedAt = moment(daysAgo, 8, 0);
-    const closed = Array.from({ length: cycleNumber - 1 }, (_, i) => ({ cycleNumber: i + 1, closedAt: cycleStartedAt, resets: {} }));
-    pools[poolKey(classId, subjectId)] = { cycleNumber, cycleStartedAt, resets: {}, closed };
+    const startedAt = moment(daysAgo, 8, 0);
+    const cycles = Array.from({ length: cycleNumber }, (_, i) => ({
+      cycleNumber: i + 1,
+      startedAt,
+      resets: {},
+      closedAt: i + 1 < cycleNumber ? startedAt : null,
+    }));
+    pools[poolKey(classId, subjectId)] = { current: cycleNumber, cycles };
   };
 
   // 3A · Matematica: a first round done, the second under way, one call already made today.

@@ -9,5 +9,5 @@
 - Notifications to the user go through the app's toast (`useToast`), with Undo for routine actions; rare irreversible actions go through the `conferma` sheet. (sonner and shadcn/ui are web-only.)
 - Tests run with `bun test` from `expo/`, never vitest or jest; typecheck with `tsgo --noEmit`.
 - A routine change runs through `useUndoable` (`expo/lib/undo.ts`), which shows the Undo toast; never repeat the snapshot/restore steps in a screen.
-- Rounds are switched only through `switchCycle` in `expo/lib/domain/cycles.ts` (close, reopen, automatic new round), so a round left behind is always saved as closed.
+- A list (`PoolState`) holds many rounds (`Cycle`), several active at once, and `current` names the one in use. Every change to rounds goes through the pure functions in `expo/lib/domain/cycles.ts`, which keep one active round selected at all times.
 - Colours the teacher can pick live in `accents` in `expo/lib/theme.ts`; components read them with `useThemeColors`, and the root layout passes them to NativeWind as CSS variables.

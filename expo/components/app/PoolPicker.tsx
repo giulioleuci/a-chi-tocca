@@ -31,7 +31,7 @@ export function PoolPicker({ pools, selected, onSelect, onBoard }: PoolPickerPro
           <Pressable
             key={pool.key}
             accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => {
               if (!active) tick();
               onSelect(pool.key);

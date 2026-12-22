@@ -7,10 +7,10 @@ import { nameFormSchema, type NameForm } from "@/lib/schemas";
 
 import { Field } from "./Field";
 
-/** A form with one validated name; `onValid` receives it trimmed. */
-export function useNameForm(initial: string, onValid: (name: string) => void) {
+/** A form with one validated name; `onValid` receives it trimmed. Pass `optionalNameFormSchema` when it can be empty. */
+export function useNameForm(initial: string, onValid: (name: string) => void, schema: typeof nameFormSchema = nameFormSchema) {
   const { control, handleSubmit, formState } = useForm<NameForm>({
-    resolver: zodResolver(nameFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: { name: initial },
   });
   const submit = () => {

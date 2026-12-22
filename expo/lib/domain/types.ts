@@ -55,19 +55,23 @@ export interface RuleConfig {
   preventConsecutiveDays: boolean;
 }
 
-/** A round that was closed: its calls stay in the log and it can be reopened. */
-export interface ClosedCycle {
+/** One round ("giro") of a list. A list can have several active rounds at once. */
+export interface Cycle {
+  /** The round's number within its list; history records point to it. */
   cycleNumber: number;
-  closedAt: number;
+  /** The teacher's own name, such as "Interrogazione". Without one the round shows as "Giro" and its number. */
+  name?: string;
+  startedAt: number;
+  /** Per student: calls before this moment no longer count in the round or the pause. */
   resets: Record<string, number>;
+  /** Null while the round is active. */
+  closedAt: number | null;
 }
 
 export interface PoolState {
-  cycleNumber: number;
-  cycleStartedAt: number;
-  /** Per student: calls before this moment no longer count in the round or the pause. */
-  resets: Record<string, number>;
-  closed: ClosedCycle[];
+  /** The number of the active round the teacher is drawing from. */
+  current: number;
+  cycles: Cycle[];
 }
 
 export interface StagedSlot {

@@ -1,9 +1,9 @@
-import { nextCycleNumber, switchCycle } from "../domain/cycles";
+import * as cycles from "../domain/cycles";
 import { dayIndex, drawStudents, type DrawResult } from "../domain/extraction";
 import { parsePoolKey } from "../domain/rules";
-import type { AppState, ExtractionHistoryEntity, HistoryStatus } from "../domain/types";
+import type { AppState, ExtractionHistoryEntity, HistoryStatus, PoolState } from "../domain/types";
 import { newId } from "../ids";
-import { poolHistory, poolMembers, poolRules, poolState } from "../selectors";
+import { cycleState, poolHistory, poolMembers, poolRules, poolState } from "../selectors";
 import { commit, getState } from "./core";
 
 /** Saves the list's current round, so records written next carry the right round number. */
@@ -27,7 +27,7 @@ function record(s: AppState, key: string, studentId: string, status: HistoryStat
     classId,
     subjectId,
     status,
-    cycleNumber: s.pools[key].cycleNumber,
+    cycleNumber: s.pools[key].current,
     ...(manual ? { manual: true } : null),
   };
   return { ...s, history: [...s.history, entry] };
@@ -36,14 +36,15 @@ function record(s: AppState, key: string, studentId: string, status: HistoryStat
 function drawInput(s: AppState, key: string, now: number) {
   const pool = s.pools[key];
   const history = poolHistory(s, key);
+  const cycle = cycles.currentCycle(pool);
   return {
     studentIds: poolMembers(s, key).map((x) => x.id),
     history,
     rules: poolRules(s, key),
-    cycle: { cycleNumber: pool.cycleNumber, cycleStartedAt: pool.cycleStartedAt },
-    resets: pool.resets,
+    cycle: cycleState(cycle),
+    resets: cycle.resets,
     now,
-    nextCycleNumber: nextCycleNumber(pool, history),
+    nextCycleNumber: cycles.nextCycleNumber(pool, history),
   };
 }
 
@@ -75,10 +76,13 @@ export function setBatchSize(batchSize: number) {
 /** Draws students for a list and holds them on the board until each is saved, replaced or set aside. */
 export function draw(key: string, count: number): DrawResult {
   const { s, now } = open(key);
+  const pool = s.pools[key];
   const result = drawStudents(drawInput(s, key, now), count);
+  // Everyone had been called: the round is closed and its follow-up takes the draw.
+  const finished = result.cycle.cycleNumber !== pool.current;
   commit({
     ...s,
-    pools: { ...s.pools, [key]: switchCycle(s.pools[key], result.cycle.cycleNumber, poolHistory(s, key), now) },
+    pools: { ...s.pools, [key]: finished ? cycles.succeedCycle(pool, poolHistory(s, key), now) : pool },
     staging: result.picked.length > 0 ? { poolKey: key, slots: result.picked, discarded: [] } : null,
     settings: { ...s.settings, lastPoolKey: key },
   });
@@ -144,7 +148,7 @@ export function markCalled(key: string, studentId: string) {
 /** Removes the student's latest call of the current round. */
 export function unmarkCalled(key: string, studentId: string) {
   const { s } = open(key);
-  const cycleNumber = s.pools[key].cycleNumber;
+  const cycleNumber = s.pools[key].current;
   const last = poolHistory(s, key)
     .filter((r) => r.studentId === studentId && r.status === "CONFIRMED" && r.cycleNumber === cycleNumber)
     .sort((a, b) => b.timestamp - a.timestamp)[0];
@@ -156,7 +160,8 @@ export function unmarkCalled(key: string, studentId: string) {
 export function resetStudent(key: string, studentId: string) {
   const { s, now } = open(key);
   const pool = s.pools[key];
-  commit({ ...s, pools: { ...s.pools, [key]: { ...pool, resets: { ...pool.resets, [studentId]: now } } } });
+  const rounds = pool.cycles.map((c) => (c.cycleNumber === pool.current ? { ...c, resets: { ...c.resets, [studentId]: now } } : c));
+  commit({ ...s, pools: { ...s.pools, [key]: { ...pool, cycles: rounds } } });
 }
 
 function absencesToday(s: AppState, key: string, studentId: string, now: number): ExtractionHistoryEntity[] {
@@ -177,21 +182,55 @@ export function toggleAbsentToday(key: string, studentId: string) {
 
 // Rounds
 
-function goToCycle(key: string, target: (s: AppState) => number): number {
+interface RoundChange {
+  pool: PoolState;
+  history: ExtractionHistoryEntity[];
+  now: number;
+}
+
+/** Applies a change to a list's rounds. Students waiting on the board are dropped when another round comes into use. */
+function changeRounds(key: string, change: (input: RoundChange) => PoolState, keep: (r: ExtractionHistoryEntity) => boolean = () => true): number {
   const { s, now } = open(key);
-  const pool = switchCycle(s.pools[key], target(s), poolHistory(s, key), now);
-  commit(withoutStaging({ ...s, pools: { ...s.pools, [key]: pool } }, key));
-  return pool.cycleNumber;
+  const { classId, subjectId } = parsePoolKey(key);
+  const inPool = (r: ExtractionHistoryEntity) => r.classId === classId && r.subjectId === subjectId;
+  const history = s.history.filter((r) => !inPool(r) || keep(r));
+  const pool = change({ pool: s.pools[key], history: history.filter(inPool), now });
+  const next = { ...s, history, pools: { ...s.pools, [key]: pool } };
+  commit(pool.current === s.pools[key].current ? next : withoutStaging(next, key));
+  return pool.current;
 }
 
-/** Closes the round in progress, which stays in the log, and starts a new one. Returns the new round's number. */
-export function closeCycle(key: string): number {
-  return goToCycle(key, (s) => nextCycleNumber(s.pools[key], poolHistory(s, key)));
+/** Starts a new active round next to the others and puts it in use. Returns its number. */
+export function startCycle(key: string, name?: string): number {
+  return changeRounds(key, ({ pool, history, now }) => cycles.startCycle(pool, history, now, name));
 }
 
-/** Makes a closed round the one in progress again; the round it replaces is closed and saved. */
+/** Puts another active round in use. */
+export function selectCycle(key: string, cycleNumber: number) {
+  changeRounds(key, ({ pool }) => cycles.selectCycle(pool, cycleNumber));
+}
+
+/** Closes a round, which stays in the log and can be reopened. */
+export function closeCycle(key: string, cycleNumber: number) {
+  changeRounds(key, ({ pool, history, now }) => cycles.closeCycle(pool, cycleNumber, history, now));
+}
+
+/** Makes a closed round active again and puts it in use; the other active rounds stay active. */
 export function reopenCycle(key: string, cycleNumber: number) {
-  goToCycle(key, () => cycleNumber);
+  changeRounds(key, ({ pool }) => cycles.reopenCycle(pool, cycleNumber));
+}
+
+export function renameCycle(key: string, cycleNumber: number, name: string) {
+  changeRounds(key, ({ pool }) => cycles.renameCycle(pool, cycleNumber, name));
+}
+
+/** Removes a round together with its calls. */
+export function deleteCycle(key: string, cycleNumber: number) {
+  changeRounds(
+    key,
+    ({ pool, history, now }) => cycles.deleteCycle(pool, cycleNumber, history, now),
+    (r) => r.cycleNumber !== cycleNumber,
+  );
 }
 
 export function clearPoolHistory(key: string) {
