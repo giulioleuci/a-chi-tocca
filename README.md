@@ -34,7 +34,7 @@ La barra in basso porta a **Home**, **Classi** e **Storico** e resta visibile in
 - Le azioni di tutti i giorni si annullano con un tocco.
 
 ### Giri
-- Un giro finisce quando tutti sono stati chiamati; poi ne parte uno nuovo.
+- Un giro finisce quando tutti sono stati chiamati; poi ne parte uno nuovo. Se mancano solo studenti assenti o giustificati oggi, il giro li aspetta.
 - Ogni lista può avere **più giri attivi insieme**, ciascuno con il suo nome (per esempio «Interrogazione» o «Esercitazione algebra»).
 - I giri si possono cambiare, rinominare, chiudere, riaprire ed eliminare.
 
@@ -47,7 +47,7 @@ Le regole valgono per tutta l'app, e si possono cambiare per una singola classe 
 - **giustifiche**: quante ne ha ogni studente in quella lista. Chi si giustifica non viene estratto per tutto il giorno.
 
 ### Gruppi casuali
-Divide la lista in gruppi a sorte, scegliendo il numero massimo di studenti per gruppo o quanti gruppi. Se gli studenti non bastano a riempirli, alcuni gruppi sono più piccoli. Gli assenti di oggi restano fuori. I gruppi si possono poi sistemare a mano: si tocca uno studente e lo si sposta in un altro gruppo, in uno nuovo, o lo si scambia con un compagno.
+Divide la lista in gruppi a sorte, scegliendo il numero massimo di studenti per gruppo o quanti gruppi. Se gli studenti non bastano a riempirli, alcuni gruppi sono più piccoli. Gli assenti di oggi restano fuori. I gruppi si possono poi sistemare a mano: si tocca uno studente e lo si sposta in un altro gruppo, in uno nuovo, o lo si scambia con un compagno. «Rimescola» si può annullare.
 
 ### Storico
 - **Registro** di tutte le chiamate, giorno per giorno.

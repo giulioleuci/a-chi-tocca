@@ -77,6 +77,7 @@ Buttons are fully rounded. Chips and fields use `control`, cards `card`, floatin
 - Drawn student card: `DrawPanel.tsx`; announced by TalkBack.
 - Lists: `Row`, `Cell`, `SectionTitle` in `components/app/List.tsx`.
 - Controls (switch, stepper, segmented, menu): native Compose through `components/native`.
+- App icon: a question mark in a ring (like the numbered token) on the Verde seed; source `expo/assets/icon.svg`.
 
 ## Do's and Don'ts
 

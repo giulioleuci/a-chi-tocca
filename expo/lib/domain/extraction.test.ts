@@ -229,6 +229,18 @@ describe("edge cases", () => {
     expect(result.picked).toHaveLength(2);
   });
 
+  test("the round waits for a student absent or justified today", () => {
+    for (const status of ["ABSENT", "JUSTIFIED"] as const) {
+      const result = drawStudents(pool({ studentIds: ["s1", "s2"], history: [rec("s1", at(10)), rec("s2", NOW, status)] }), 1);
+      expect(result.picked).toEqual([]);
+      expect(result.cycle.cycleNumber).toBe(1);
+      expect(result.warnings).toContain("WAITING");
+    }
+    // Already called in this round, so their absence holds nothing up.
+    const history = [rec("s1", at(10)), rec("s2", at(10)), rec("s2", NOW, "ABSENT")];
+    expect(drawStudents(pool({ studentIds: ["s1", "s2"], history }), 1).warnings).toContain("NEW_CYCLE");
+  });
+
   test("a replacement never picks a student already drawn or set aside, and starts no new round", () => {
     const history = [rec("s1", at(10)), rec("s2", at(10)), rec("s3", at(10))];
     const result = drawStudents(pool({ history }), 1, { exclude: ["s4"], allowNewCycle: false, random: seeded() });

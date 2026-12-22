@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Source of adaptive-icon.png (ring and mark) and icon.png (same, on the seed green and enlarged). -->
+  <circle cx="512" cy="512" r="270" fill="none" stroke="#a9f2d0" stroke-width="44"/>
+  <path d="M420 430C420 370 460 336 514 336C570 336 608 374 608 424C608 468 584 490 554 512C522 536 512 556 512 600" fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round"/>
+  <circle cx="512" cy="690" r="40" fill="#fff"/>
+</svg>

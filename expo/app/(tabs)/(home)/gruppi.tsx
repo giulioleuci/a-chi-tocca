@@ -7,6 +7,7 @@ import { Token } from "@/components/app/Token";
 import { SegmentedControl, Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import { plural, useEdgeBottomPadding } from "@/lib/chrome";
 import { makeGroups, moveStudent, swapStudents, type GroupingBy } from "@/lib/domain/groups";
 import { impact, tick } from "@/lib/haptics";
@@ -15,6 +16,7 @@ import { readable } from "@/lib/layout";
 import { absentToday, poolLabel, poolView } from "@/lib/selectors";
 import { useAppState } from "@/lib/store";
 import { space } from "@/lib/theme";
+import { useToastClearance } from "@/lib/toast-clearance";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,10 +28,10 @@ export default function GroupsScreen() {
   const state = useAppState();
   const { t } = useTranslation();
   const bottom = useEdgeBottomPadding();
+  const toast = useToast();
   const [by, setBy] = useState<GroupingBy>("size");
   const [size, setSize] = useState(3);
   const [count, setCount] = useState(4);
-  const [shuffles, setShuffles] = useState(0);
   const now = Date.now();
   const view = pool ? poolView(state, pool, now) : null;
 
@@ -38,9 +40,11 @@ export default function GroupsScreen() {
   const left = (view?.rows.length ?? 0) - present.length;
   const ids = present.map((r) => r.student.id).join("|");
   const n = by === "size" ? size : count;
-  // Drawn again only when the teacher asks or changes the size, not when the screen redraws.
-  const drawn = useMemo(() => makeGroups(ids ? ids.split("|") : [], by, n), [ids, by, n, shuffles]);
-  // Changes made by hand hold until the groups are drawn again.
+  // The toast sits above the Rimescola button, so it can be tapped again straight away (80 tab bar, 20 gap, 52 button).
+  useToastClearance(present.length > 1 ? 152 : 0);
+  // Drawn again only when the list or the size changes, not when the screen redraws.
+  const drawn = useMemo(() => makeGroups(ids ? ids.split("|") : [], by, n), [ids, by, n]);
+  // Reshuffles and changes made by hand sit over that draw, so Undo can bring the earlier groups back.
   const [edit, setEdit] = useState<{ base: string[][]; groups: string[][] } | null>(null);
   const groups = edit?.base === drawn ? edit.groups : drawn;
   const [picked, setPicked] = useState<string | null>(null);
@@ -51,6 +55,11 @@ export default function GroupsScreen() {
     impact();
     setEdit({ base: drawn, groups: next });
     setPicked(null);
+  };
+  const onShuffle = () => {
+    const before = edit;
+    arrange(makeGroups(ids.split("|"), by, n));
+    toast.show({ message: t("toast.shuffled"), action: { label: t("common.undo"), onPress: () => setEdit(before) } });
   };
   const onStudent = (id: string, group: number) => {
     if (selected === null || group === from) {
@@ -156,11 +165,7 @@ export default function GroupsScreen() {
       {total > 1 ? (
         <View style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: bottom }}>
           <Button
-            onPress={() => {
-              impact();
-              setPicked(null);
-              setShuffles((x) => x + 1);
-            }}
+            onPress={onShuffle}
           >
             {t("groups.shuffle")}
           </Button>

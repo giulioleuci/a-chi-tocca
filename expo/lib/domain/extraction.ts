@@ -43,7 +43,7 @@ export interface PoolInput {
   nextCycleNumber?: number;
 }
 
-export type DrawWarning = "EMPTY_POOL" | "NOT_ENOUGH" | "COOLDOWN_FALLBACK" | "NEW_CYCLE" | "CYCLE_EXPIRED";
+export type DrawWarning = "EMPTY_POOL" | "NOT_ENOUGH" | "COOLDOWN_FALLBACK" | "NEW_CYCLE" | "CYCLE_EXPIRED" | "WAITING";
 
 export interface DrawnStudent {
   studentId: string;
@@ -176,7 +176,8 @@ function pickOne(candidates: StudentStatus[], rules: RuleConfig, random: () => n
 /**
  * Draws up to `count` students from a list.
  *
- * A round every available student has finished starts the next one. When nobody is free only because of a pause,
+ * A round every student has finished starts the next one; it waits for those absent or justified today who are still
+ * owed a call. When nobody is free only because of a pause,
  * the draw falls back to the paused students and says so.
  */
 export function drawStudents(input: PoolInput, count: number, options: DrawOptions = {}): DrawResult {
@@ -200,10 +201,17 @@ export function drawStudents(input: PoolInput, count: number, options: DrawOptio
   const noneFree = !candidates.some((s) => s.state === "eligible");
   const paused = candidates.some((s) => s.state === "cooldown" || s.state === "consecutive");
   const finished = candidates.some((s) => s.state === "completed");
-  if (allowNewCycle && noneFree && !paused && finished) {
-    cycle = { cycleNumber: next(cycle), cycleStartedAt: input.now };
-    warnings.push("NEW_CYCLE");
-    candidates = candidatesIn(cycle);
+  const owed = candidates.some(
+    (s) => (s.state === "absent" || s.state === "justified") && s.callsInCycle < input.rules.callsPerCycle,
+  );
+  if (allowNewCycle && noneFree && !paused) {
+    if (owed) {
+      warnings.push("WAITING");
+    } else if (finished) {
+      cycle = { cycleNumber: next(cycle), cycleStartedAt: input.now };
+      warnings.push("NEW_CYCLE");
+      candidates = candidatesIn(cycle);
+    }
   }
 
   const picked: DrawnStudent[] = [];

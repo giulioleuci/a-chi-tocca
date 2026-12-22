@@ -289,5 +289,7 @@
   "notFound.title": "Pagina non trovata",
   "notFound.home": "Torna alla home",
   "draw.complete": "Giro completo: tutti chiamati",
-  "toast.actionAvailable": "Pulsante {{action}} disponibile"
+  "toast.actionAvailable": "Pulsante {{action}} disponibile",
+  "warn.waiting": "Mancano solo assenti o giustificati: il giro li aspetta",
+  "toast.shuffled": "Gruppi rimescolati"
 }

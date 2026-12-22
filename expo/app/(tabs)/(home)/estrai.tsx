@@ -61,7 +61,7 @@ export default function DrawScreen() {
   function announce(result: DrawResult) {
     const w = result.warnings;
     if (w.includes("EMPTY_POOL")) toast.show({ message: t("warn.empty") });
-    else if (result.picked.length === 0) toast.show({ message: t("warn.nobody") });
+    else if (result.picked.length === 0) toast.show({ message: t(w.includes("WAITING") ? "warn.waiting" : "warn.nobody") });
     else if (w.includes("COOLDOWN_FALLBACK")) toast.show({ message: t("warn.fallback") });
     else if (w.includes("NEW_CYCLE")) toast.show({ message: t("warn.newCycle", { n: result.cycle.cycleNumber }) });
     else if (w.includes("CYCLE_EXPIRED")) toast.show({ message: t("warn.expired", { n: result.cycle.cycleNumber }) });
