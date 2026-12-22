@@ -23,10 +23,10 @@ import { project, tempo, useReduceMotion } from "@/lib/motion";
 import { space, useThemeColors } from "@/lib/theme";
 import { useClaimedToastClearance } from "@/lib/toast-clearance";
 
-import type { ToastOptions } from "./Toast";
+import type { ToastOptions } from "./Toast.types";
 
 export { useToastClearance } from "@/lib/toast-clearance";
-export type { ToastAction, ToastOptions } from "./Toast";
+export type { ToastAction, ToastOptions } from "./Toast.types";
 
 type Item = ToastOptions & { id: number; duration: number };
 type Snapshot = { item: Item | null; waiting: number; leaving: boolean };
@@ -293,6 +293,8 @@ function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarP
             </Text>
             {item.action ? (
               <Pressable
+                // Quick view has no grouped actions: there the action is a button of its own.
+                accessibilityRole="button"
                 onPress={act}
                 hitSlop={4}
                 android_ripple={{ color: `${accent.slice(0, 7)}1a` }}

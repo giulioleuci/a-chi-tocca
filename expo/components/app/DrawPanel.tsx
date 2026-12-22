@@ -6,7 +6,7 @@ import { Text } from "@/components/ui/Text";
 import { formatDay } from "@/lib/dates";
 import { useTranslation } from "@/lib/i18n";
 import type { PoolRow, PoolView } from "@/lib/selectors";
-import { useThemeColors } from "@/lib/theme";
+import { radius, space, useThemeColors } from "@/lib/theme";
 
 import { Token } from "./Token";
 
@@ -70,8 +70,8 @@ export function DrawPanel({ view, staged, rolling, onSave, onReplace, onAbsent, 
               layout={LinearTransition.springify().dampingRatio(1).duration(400)}
               entering={FadeIn.duration(180).reduceMotion(ReduceMotion.Never)}
               exiting={FadeOut.duration(120)}
-              className="gap-item rounded-card p-inset"
-              style={{ backgroundColor: c.primaryContainer }}
+              // Inline style: an Animated.View loses its classes in Quick view.
+              style={{ gap: space.item, borderRadius: radius.card, padding: space.inset, backgroundColor: c.primaryContainer }}
             >
               <View className="flex-row items-center gap-item">
                 <Token number={row.number} tone="onContainer" size={40} />
