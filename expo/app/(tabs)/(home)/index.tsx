@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo } from "react";
 import { FlatList, View } from "react-native";
@@ -25,6 +25,7 @@ export default function HomeScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const bottom = useEdgeBottomPadding();
+  const focused = useIsFocused();
 
   const lists = useMemo(() => {
     const now = Date.now();
@@ -38,7 +39,7 @@ export default function HomeScreen() {
 
   const board = (
     <View style={{ backgroundColor: c.board, paddingTop: insets.top + space.item, paddingBottom: space.margin }}>
-      <StatusBar style="light" />
+      {focused ? <StatusBar style="light" /> : null}
       <BoardHeader
         title={t("draw.prompt")}
         handwritten

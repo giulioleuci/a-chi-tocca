@@ -1,14 +1,13 @@
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Cell } from "@/components/app/List";
 import { Token } from "@/components/app/Token";
 import { SegmentedControl, Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { plural } from "@/lib/chrome";
+import { plural, useEdgeBottomPadding } from "@/lib/chrome";
 import { makeGroups, moveStudent, swapStudents, type GroupingBy } from "@/lib/domain/groups";
 import { impact, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
@@ -26,7 +25,7 @@ export default function GroupsScreen() {
   const { pool } = useLocalSearchParams<{ pool: string }>();
   const state = useAppState();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const bottom = useEdgeBottomPadding();
   const [by, setBy] = useState<GroupingBy>("size");
   const [size, setSize] = useState(3);
   const [count, setCount] = useState(4);
@@ -155,7 +154,7 @@ export default function GroupsScreen() {
         )}
       />
       {total > 1 ? (
-        <View style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.inset }}>
+        <View style={{ ...readable, paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: bottom }}>
           <Button
             className="min-h-[52px]"
             onPress={() => {

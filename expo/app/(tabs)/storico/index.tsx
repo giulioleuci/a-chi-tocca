@@ -94,7 +94,7 @@ export default function HistoryScreen() {
         detail: cycleDetail(cycle),
         value: cycleStatus(cycle),
         ...edges(i, cycles.length),
-        onPress: () => router.push({ pathname: "/giro", params: { pool: key, n: String(cycle.cycleNumber) } }),
+        onPress: () => router.push({ pathname: "/storico/giro", params: { pool: key, n: String(cycle.cycleNumber) } }),
       }));
     },
   };

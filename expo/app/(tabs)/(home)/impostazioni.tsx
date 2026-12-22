@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { ScrollView, Text as RNText, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppearanceSettings } from "@/components/app/AppearanceSettings";
 import { GroupingSwitch } from "@/components/app/GroupingSwitch";
@@ -9,6 +8,7 @@ import { Toggle } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { saveBackupFile } from "@/lib/backup";
+import { useTabBottomPadding } from "@/lib/chrome";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { exportBackup, setAutoAssignSubjects, useAppState } from "@/lib/store";
@@ -18,7 +18,7 @@ export default function SettingsScreen() {
   const state = useAppState();
   const { t } = useTranslation();
   const toast = useToast();
-  const bottom = useSafeAreaInsets().bottom + space.margin;
+  const bottom = useTabBottomPadding();
   const c = useThemeColors();
 
   async function onExport() {

@@ -1,4 +1,4 @@
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -12,6 +12,7 @@ import { StudentChip } from "@/components/app/StudentChip";
 import { Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { useEdgeBottomPadding } from "@/lib/chrome";
 import { canJustify, type DrawResult } from "@/lib/domain/extraction";
 import { impact, success, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
@@ -41,7 +42,8 @@ export default function DrawScreen() {
   const toast = useToast();
   const undoable = useUndoable();
   const insets = useSafeAreaInsets();
-  const bottom = insets.bottom + space.margin;
+  const bottom = useEdgeBottomPadding();
+  const focused = useIsFocused();
   const reduceMotion = useReduceMotion();
   const [rolling, setRolling] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -143,12 +145,12 @@ export default function DrawScreen() {
       contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingBottom: bottom }}
     >
-      <StatusBar style="light" />
+      {focused ? <StatusBar style="light" /> : null}
       <Board
         picker={
           <BoardHeader
             title={view ? poolLabel(view.info) : ""}
-            leading={{ icon: "house", label: t("home.back"), onPress: () => router.dismissTo("/") }}
+            leading={{ icon: "chevron.left", label: t("common.back"), onPress: () => (router.canGoBack() ? router.back() : router.replace("/")) }}
           />
         }
         cycles={

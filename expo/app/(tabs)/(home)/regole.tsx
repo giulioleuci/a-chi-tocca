@@ -1,12 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Cell, SectionTitle } from "@/components/app/List";
 import { SegmentedControl, Stepper, Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { plural } from "@/lib/chrome";
+import { plural, useTabBottomPadding } from "@/lib/chrome";
 import { parsePoolKey, resolveRules } from "@/lib/domain/rules";
 import type { FairnessMode, RuleConfig } from "@/lib/domain/types";
 import { useTranslation } from "@/lib/i18n";
@@ -20,7 +19,7 @@ export default function RulesScreen() {
   const { scope } = useLocalSearchParams<{ scope?: string }>();
   const state = useAppState();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const bottom = useTabBottomPadding();
 
   const target = scope ? parsePoolKey(scope) : null;
   const rules: RuleConfig = target ? resolveRules(state.rules, state.ruleOverrides, target.classId, target.subjectId) : state.rules;
@@ -35,7 +34,7 @@ export default function RulesScreen() {
     <ScrollView
       className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ ...readable, padding: space.margin, paddingBottom: space.margin + insets.bottom }}
+      contentContainerStyle={{ ...readable, padding: space.margin, paddingBottom: bottom }}
     >
       {scope ? (
         <View className="mb-group gap-stack">

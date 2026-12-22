@@ -8,15 +8,22 @@ Funziona su telefoni e tablet Android e su iPhone, **senza internet**: classi, s
 
 > Le schermate mostrano **dati fittizi di esempio**: classi, nomi degli studenti e chiamate sono inventati e non si riferiscono a persone reali.
 
+| Home | | |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="240" alt="La home con le liste di ogni classe e materia, il pulsante delle impostazioni in alto a destra e la barra in basso"> | | |
+
 | Estrazione | Studente estratto | Gruppi casuali |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/estrai.png" width="240" alt="La lavagna con le liste, i giri e gli studenti da chiamare"> | <img src="docs/screenshots/estratto.png" width="240" alt="Uno studente estratto, con i pulsanti Salva chiamata, Sostituisci, Assente e Giustifica"> | <img src="docs/screenshots/gruppi.png" width="240" alt="La classe divisa in gruppi casuali da tre studenti"> |
+| <img src="docs/screenshots/estrai.png" width="240" alt="La lavagna di una lista, con i suoi giri e gli studenti da chiamare"> | <img src="docs/screenshots/estratto.png" width="240" alt="Uno studente estratto, con i pulsanti Salva chiamata, Sostituisci, Assente e Giustifica"> | <img src="docs/screenshots/gruppi.png" width="240" alt="La classe divisa in gruppi casuali da tre studenti"> |
 
 | Chi manca da più tempo | Giri | Impostazioni |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/attesa.png" width="240" alt="Gli studenti ordinati per giorni dall'ultima chiamata"> | <img src="docs/screenshots/giri.png" width="240" alt="L'elenco dei giri attivi e chiusi di una lista"> | <img src="docs/screenshots/impostazioni.png" width="240" alt="Le impostazioni: aspetto, colore, liste, regole e backup"> |
 
 ## Cosa fa
+
+### Navigazione
+La barra in basso porta a **Home**, **Classi** e **Storico** e resta visibile in ogni pagina: da qualunque punto si torna alla home, e la freccia in alto riporta alla pagina precedente. Le impostazioni si aprono dal pulsante in alto a destra nella home.
 
 ### Estrazione
 - Estrae uno o più studenti da una lista (una classe, oppure una classe e una materia).

@@ -40,7 +40,7 @@ const systemScheme = userInterfaceStyle === "automatic" ? "system" : userInterfa
 // Resolved from existing routes: an anchor naming a missing route throws on launch.
 const homeRoutes =
   __DEV__ && isEmbeddedWeb
-    ? require.context("./", true, /^\.\/(?:(?:\([^/]+\)\/)?index|\([^/]+\)\/_layout)\.[jt]sx?$/)
+    ? require.context("./", true, /^\.\/(?:(?:\([^/]+\)\/){0,2}index|\([^/]+\)\/_layout)\.[jt]sx?$/)
     : null;
 
 /** Returns the route name of the app's home screen, or undefined when there is no single one. */
@@ -125,11 +125,6 @@ export default function RootLayout() {
                     }}
                   >
                     <Stack.Screen name="(tabs)" />
-                    <Stack.Screen name="estrai" />
-                    <Stack.Screen name="impostazioni" options={{ headerShown: true, title: translate("settings.title") }} />
-                    <Stack.Screen name="regole" options={{ headerShown: true, title: translate("rules.title") }} />
-                    <Stack.Screen name="giro" options={{ headerShown: true, title: translate("cycles.title") }} />
-                    <Stack.Screen name="gruppi" options={{ headerShown: true, title: translate("groups.title") }} />
                     <Stack.Screen name="volontario" options={{ ...sheet, title: translate("volunteer.title") }} />
                     <Stack.Screen name="studente" options={{ ...sheet, title: translate("student.sheetTitle") }} />
                     <Stack.Screen name="conferma" options={{ ...sheet, title: translate("confirm.title") }} />

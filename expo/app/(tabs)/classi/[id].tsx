@@ -52,7 +52,7 @@ export default function ClassScreen() {
             label: t("common.more"),
             menu: [
               { label: t("class.edit"), icon: "pencil", onPress: () => router.push({ pathname: "/classe-form", params: { id: current.id } }) },
-              { label: t("class.rules"), icon: "slider.horizontal.3", onPress: () => router.push({ pathname: "/regole", params: { scope: current.id } }) },
+              { label: t("class.rules"), icon: "slider.horizontal.3", onPress: () => router.push({ pathname: "/classi/regole", params: { scope: current.id } }) },
               {
                 label: t("class.delete"),
                 icon: "trash",

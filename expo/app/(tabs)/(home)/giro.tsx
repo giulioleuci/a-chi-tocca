@@ -1,12 +1,12 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { FlatList, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LogRow } from "@/components/app/LogRow";
 import { HeaderActions } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { formatDate } from "@/lib/dates";
+import { useTabBottomPadding } from "@/lib/chrome";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { cycleDetail, cycleStatus, cycleTitle, logItems } from "@/lib/log";
@@ -20,7 +20,7 @@ export default function CycleScreen() {
   const { pool, n } = useLocalSearchParams<{ pool: string; n: string }>();
   const state = useAppState();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  const bottom = useTabBottomPadding();
   const undoable = useUndoable();
   const now = Date.now();
   const number = Number(n);
@@ -77,7 +77,7 @@ export default function CycleScreen() {
         contentInsetAdjustmentBehavior="automatic"
         data={logItems(state, key, records, now, false)}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingTop: space.margin, paddingBottom: space.margin + insets.bottom }}
+        contentContainerStyle={{ paddingTop: space.margin, paddingBottom: bottom }}
         ListHeaderComponent={
           <View className="gap-stack" style={{ ...readable, paddingHorizontal: space.margin }}>
             <Text className="text-[15px] text-muted-foreground">{poolLabel(info)}</Text>

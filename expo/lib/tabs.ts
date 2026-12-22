@@ -12,7 +12,7 @@ export interface AppTab {
 
 /** The app's places, in order. Both tab layouts map over this list. */
 export const tabs: AppTab[] = [
-  { name: "index", title: translate("tab.home"), sf: { default: "house", selected: "house.fill" }, md: "home", web: "home" },
+  { name: "(home)", title: translate("tab.home"), sf: { default: "house", selected: "house.fill" }, md: "home", web: "home" },
   { name: "classi", title: translate("tab.classes"), sf: { default: "person.3", selected: "person.3.fill" }, md: "groups", web: "groups" },
   { name: "storico", title: translate("tab.history"), sf: { default: "clock", selected: "clock.fill" }, md: "history", web: "history" },
 ];

@@ -11,3 +11,4 @@
 - A routine change runs through `useUndoable` (`expo/lib/undo.ts`), which shows the Undo toast; never repeat the snapshot/restore steps in a screen.
 - A list (`PoolState`) holds many rounds (`Cycle`), several active at once, and `current` names the one in use. Every change to rounds goes through the pure functions in `expo/lib/domain/cycles.ts`, which keep one active round selected at all times.
 - Colours the teacher can pick live in `accents` in `expo/lib/theme.ts`; components read them with `useThemeColors`, and the root layout passes them to NativeWind as CSS variables.
+- Every full page lives inside a tab's stack under `expo/app/(tabs)/` (`(home)`, `classi`, `storico`), so the tab bar never disappears and back returns to the page before; a page reached from two tabs gets a one-line re-export in the second tab. Only short tasks open as sheets from the root stack.
