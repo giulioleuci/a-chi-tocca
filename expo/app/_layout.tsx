@@ -1,6 +1,7 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
+import { PlaywriteITModerna_400Regular, useFonts } from "@expo-google-fonts/playwrite-it-moderna";
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -17,6 +18,9 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { useStackHeader } from "../lib/chrome";
+import { translate } from "../lib/i18n";
+import { useStoreReady } from "../lib/store";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -48,6 +52,14 @@ function findHomeRoute(routeFiles: string[]): string | undefined {
   return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`)) ? group : `${group}/index`;
 }
 
+// Short tasks open as sheets at the height of their content.
+const sheet = {
+  presentation: "formSheet",
+  sheetAllowedDetents: "fitToContents",
+  sheetGrabberVisible: true,
+  headerShown: true,
+} as const;
+
 export const unstable_settings = {
   get anchor() {
     return homeRoutes ? findHomeRoute(homeRoutes.keys()) : undefined;
@@ -57,6 +69,10 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const storeReady = useStoreReady();
+  const header = useStackHeader();
+  // The chalk handwriting; if it cannot load, names fall back to the system face.
+  const [fontsLoaded, fontError] = useFonts({ PlaywriteITModerna_400Regular });
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -71,7 +87,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady) return null;
+  if (!entranceReady || !storeReady || (!fontsLoaded && !fontError)) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -90,8 +106,18 @@ export default function RootLayout() {
                     screenOptions={{
                       headerShown: false,
                       ...platformStackOptions,
+                      ...header,
                     }}
-                  />
+                  >
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="regole" options={{ headerShown: true, title: translate("rules.title") }} />
+                    <Stack.Screen name="studente" options={{ ...sheet, title: translate("student.sheetTitle") }} />
+                    <Stack.Screen name="conferma" options={{ ...sheet, title: translate("confirm.title") }} />
+                    <Stack.Screen name="classe-form" options={{ ...sheet, title: translate("classForm.title") }} />
+                    <Stack.Screen name="studente-form" options={{ ...sheet, title: translate("studentForm.title") }} />
+                    <Stack.Screen name="materia-form" options={{ ...sheet, title: translate("subjectForm.title") }} />
+                    <Stack.Screen name="importa" options={{ ...sheet, title: translate("import.title") }} />
+                  </Stack>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>

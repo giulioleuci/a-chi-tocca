@@ -1,0 +1,126 @@
+import { computeStatuses, dayIndex, resolveCycle, type CycleState, type StudentStatus } from "./domain/extraction";
+import { parsePoolKey, poolKey, resolveRules } from "./domain/rules";
+import type { AppState, ExtractionHistoryEntity, RuleConfig, StudentEntity } from "./domain/types";
+
+export interface PoolInfo {
+  key: string;
+  classId: string;
+  subjectId: string | null;
+  className: string;
+  subjectName: string | null;
+}
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "it", { sensitivity: "base" });
+
+export function activeClasses(state: AppState) {
+  return state.classes.filter((c) => !c.deletedAt).sort(byName);
+}
+
+export function activeSubjects(state: AppState) {
+  return state.subjects.filter((s) => !s.deletedAt).sort(byName);
+}
+
+export function classStudents(state: AppState, classId: string): StudentEntity[] {
+  return state.students.filter((s) => s.classId === classId && !s.deletedAt).sort(byName);
+}
+
+/** The lists the teacher draws from: one per class and subject, or one per class. */
+export function listPools(state: AppState): PoolInfo[] {
+  const subjects = new Map(activeSubjects(state).map((s) => [s.id, s.name]));
+  const pools: PoolInfo[] = [];
+  for (const c of activeClasses(state)) {
+    const own = c.subjectIds.filter((id) => subjects.has(id));
+    if (state.settings.groupingMode === "classSubject" && own.length > 0) {
+      for (const subjectId of own) {
+        pools.push({ key: poolKey(c.id, subjectId), classId: c.id, subjectId, className: c.name, subjectName: subjects.get(subjectId) ?? null });
+      }
+    } else {
+      pools.push({ key: poolKey(c.id, null), classId: c.id, subjectId: null, className: c.name, subjectName: null });
+    }
+  }
+  return pools;
+}
+
+export function poolLabel(pool: PoolInfo): string {
+  return pool.subjectName ? `${pool.className} · ${pool.subjectName}` : pool.className;
+}
+
+export function poolMembers(state: AppState, key: string): StudentEntity[] {
+  const { classId, subjectId } = parsePoolKey(key);
+  const students = classStudents(state, classId);
+  if (!subjectId) return students;
+  const enrolled = new Set(state.studentSubjects.filter((x) => x.subjectId === subjectId).map((x) => x.studentId));
+  return students.filter((s) => enrolled.has(s.id));
+}
+
+export function poolHistory(state: AppState, key: string): ExtractionHistoryEntity[] {
+  const { classId, subjectId } = parsePoolKey(key);
+  return state.history.filter((r) => r.classId === classId && r.subjectId === subjectId);
+}
+
+export function poolRules(state: AppState, key: string): RuleConfig {
+  const { classId, subjectId } = parsePoolKey(key);
+  return resolveRules(state.rules, state.ruleOverrides, classId, subjectId);
+}
+
+/** The list's round as of `now`: an expired round already reads as the next one. */
+export function poolCycle(state: AppState, key: string, now: number): CycleState & { resets: Record<string, number> } {
+  const saved = state.pools[key] ?? { cycleNumber: 1, cycleStartedAt: now, resets: {} };
+  const { cycle, expired } = resolveCycle(saved, poolRules(state, key), now);
+  return { ...cycle, resets: expired ? {} : saved.resets };
+}
+
+/** Position in the class register: the alphabetical order of the class. */
+export function registerNumbers(state: AppState, classId: string): Map<string, number> {
+  return new Map(classStudents(state, classId).map((s, i) => [s.id, i + 1]));
+}
+
+export interface PoolRow {
+  student: StudentEntity;
+  number: number;
+  status: StudentStatus;
+}
+
+export interface PoolView {
+  info: PoolInfo;
+  rules: RuleConfig;
+  cycle: CycleState;
+  rows: PoolRow[];
+  /** Students whose round is done. */
+  done: number;
+  /** Students called today, in the order they were called. */
+  today: PoolRow[];
+}
+
+export function poolView(state: AppState, key: string, now: number): PoolView | null {
+  const info = listPools(state).find((p) => p.key === key);
+  if (!info) return null;
+  const members = poolMembers(state, key);
+  const history = poolHistory(state, key);
+  const rules = poolRules(state, key);
+  const { resets, ...cycle } = poolCycle(state, key, now);
+  const statuses = computeStatuses({ studentIds: members.map((s) => s.id), history, rules, cycle, resets, now });
+  const numbers = registerNumbers(state, info.classId);
+  const rows = members.map((student, i) => ({ student, number: numbers.get(student.id) ?? i + 1, status: statuses[i] }));
+  const today = dayIndex(now);
+  const calledToday = history
+    .filter((r) => r.status === "CONFIRMED" && dayIndex(r.timestamp) === today)
+    .sort((a, b) => a.timestamp - b.timestamp);
+  const seen = new Set<string>();
+  const todayRows: PoolRow[] = [];
+  for (const r of calledToday) {
+    const row = rows.find((x) => x.student.id === r.studentId);
+    if (row && !seen.has(r.studentId)) {
+      seen.add(r.studentId);
+      todayRows.push(row);
+    }
+  }
+  return {
+    info,
+    rules,
+    cycle,
+    rows,
+    done: rows.filter((r) => r.status.callsInCycle >= rules.callsPerCycle).length,
+    today: todayRows,
+  };
+}

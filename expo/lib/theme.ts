@@ -13,41 +13,56 @@ export const hairline = StyleSheet.hairlineWidth;
 // Hex mirror of the RGB channels in global.css — change a token in both places.
 export const palette = {
   light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
-    card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
+    background: "#ffffff",
+    foreground: "#14201b",
+    card: "#f3f5f4",
+    cardForeground: "#14201b",
+    primary: "#1e5b46",
     primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
+    secondary: "#eceeed",
+    secondaryForeground: "#14201b",
+    muted: "#eceeed",
+    mutedForeground: "#56625c",
+    destructive: "#c4281c",
     destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
+    border: "#e1e5e3",
+    input: "#eceeed",
+    board: "#1f4d3d",
+    boardPanel: "#2b5c4a",
+    boardButton: "#3a6b59",
+    chalk: "#f5f2ea",
+    chalkMuted: "#bdd0c7",
+    chalkAccent: "#f2d675",
   },
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
+    background: "#0e1512",
+    foreground: "#f1f5f3",
+    card: "#18211d",
+    cardForeground: "#f1f5f3",
+    primary: "#7fd1ae",
+    primaryForeground: "#0b1f17",
+    secondary: "#222c27",
+    secondaryForeground: "#f1f5f3",
+    muted: "#222c27",
+    mutedForeground: "#a3afa9",
+    destructive: "#ff6b5e",
+    destructiveForeground: "#1a0503",
+    border: "#2a342f",
+    input: "#222c27",
+    board: "#1f4d3d",
+    boardPanel: "#2b5c4a",
+    boardButton: "#3a6b59",
+    chalk: "#f5f2ea",
+    chalkMuted: "#bdd0c7",
+    chalkAccent: "#f2d675",
   },
 } as const;
 
 export type ColorScheme = keyof typeof palette;
-export type ThemeColors = (typeof palette)[ColorScheme];
+export type ThemeColors = { [K in keyof (typeof palette)["light"]]: string };
+
+// The chalked names: the handwriting Italian schools teach.
+export const chalkFont = "PlaywriteITModerna_400Regular";
 
 // NativeWind's store is what `dark:` utilities read, so hook colors and utilities cannot disagree.
 export function useAppColorScheme(): ColorScheme {
