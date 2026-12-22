@@ -38,6 +38,8 @@ export default function CycleScreen() {
   const key = info.key;
   const name = cycleTitle(cycle);
   const records = poolHistory(state, key).filter((r) => r.cycleNumber === number);
+  const names = new Map(state.students.map((s) => [s.id, s.name]));
+  const excluded = cycle.excluded.flatMap((id) => names.get(id) ?? []).sort((a, b) => a.localeCompare(b, "it"));
   const status = cycle.closedAt !== null ? t("cycles.closedOn", { when: formatDate(cycle.closedAt) }) : cycleStatus(cycle);
 
   /** A change with Undo that leaves this screen. */
@@ -83,6 +85,9 @@ export default function CycleScreen() {
               {status}
             </Text>
             <Text className="text-[17px] text-foreground">{cycleDetail(cycle)}</Text>
+            {excluded.length > 0 ? (
+              <Text className="text-[15px] text-muted-foreground">{t("cycles.excluded", { names: excluded.join(", ") })}</Text>
+            ) : null}
             <View className="mt-stack gap-stack">
               {!cycle.active ? (
                 <Button className="min-h-[52px]" onPress={() => leave(() => reopenCycle(key, number), "toast.cycleReopened")}>

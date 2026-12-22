@@ -288,3 +288,27 @@ describe("justifications", () => {
     expect(s1.justifications).toBe(2);
   });
 });
+
+describe("students left out of the round for good", () => {
+  test("an excluded student is never drawn", () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const result = drawStudents(pool({ excluded: ["s2", "s4"] }), 5, { random: seeded(seed) });
+      expect(result.picked.map((p) => p.studentId).sort()).toEqual(["s1", "s3", "s5"]);
+    }
+  });
+
+  test("not even when nobody else is left, or as a fallback for paused students", () => {
+    const alone = drawStudents(pool({ studentIds: ["s1"], excluded: ["s1"] }), 1);
+    expect(alone.picked).toEqual([]);
+    const paused = pool({ studentIds: ["s1", "s2"], excluded: ["s1"], history: [rec("s2", at(19), "CONFIRMED", 2)], rules: { cooldownDays: 5 } });
+    expect(drawStudents(paused, 2).picked).toEqual([{ studentId: "s2", fallback: true }]);
+  });
+
+  test("the round is over once everyone else has been called", () => {
+    const input = pool({ studentIds: ["s1", "s2"], excluded: ["s1"], history: [rec("s2", at(10))] });
+    expect(state(input, "s1")).toBe("excluded");
+    const result = drawStudents(input, 1);
+    expect(result.warnings).toContain("NEW_CYCLE");
+    expect(result.picked).toEqual([{ studentId: "s2", fallback: false }]);
+  });
+});

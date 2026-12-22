@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Cell } from "@/components/app/List";
@@ -9,15 +9,19 @@ import { SegmentedControl, Stepper } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { plural } from "@/lib/chrome";
-import { makeGroups, type GroupingBy } from "@/lib/domain/groups";
-import { impact } from "@/lib/haptics";
+import { makeGroups, moveStudent, swapStudents, type GroupingBy } from "@/lib/domain/groups";
+import { impact, tick } from "@/lib/haptics";
 import { useTranslation } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { absentToday, poolLabel, poolView } from "@/lib/selectors";
 import { useAppState } from "@/lib/store";
 import { space } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
-/** Random groups from one list, for pair or team work. Students marked absent today are left out. */
+/**
+ * Random groups from one list, for pair or team work. Students marked absent today are left out.
+ * The teacher can then rearrange them by hand: tap a student, then another to swap them or a group to move them there.
+ */
 export default function GroupsScreen() {
   const { pool } = useLocalSearchParams<{ pool: string }>();
   const state = useAppState();
@@ -36,7 +40,27 @@ export default function GroupsScreen() {
   const ids = present.map((r) => r.student.id).join("|");
   const n = by === "size" ? size : count;
   // Drawn again only when the teacher asks or changes the size, not when the screen redraws.
-  const groups = useMemo(() => makeGroups(ids ? ids.split("|") : [], by, n), [ids, by, n, shuffles]);
+  const drawn = useMemo(() => makeGroups(ids ? ids.split("|") : [], by, n), [ids, by, n, shuffles]);
+  // Changes made by hand hold until the groups are drawn again.
+  const [edit, setEdit] = useState<{ base: string[][]; groups: string[][] } | null>(null);
+  const groups = edit?.base === drawn ? edit.groups : drawn;
+  const [picked, setPicked] = useState<string | null>(null);
+  const from = picked === null ? -1 : groups.findIndex((g) => g.includes(picked));
+  const selected = from >= 0 ? picked : null;
+
+  const arrange = (next: string[][]) => {
+    impact();
+    setEdit({ base: drawn, groups: next });
+    setPicked(null);
+  };
+  const onStudent = (id: string, group: number) => {
+    if (selected === null || group === from) {
+      tick();
+      setPicked(id === selected ? null : id);
+    } else {
+      arrange(swapStudents(groups, selected, id));
+    }
+  };
 
   if (!view) {
     return (
@@ -66,11 +90,14 @@ export default function GroupsScreen() {
                 { label: t("groups.byCount"), value: "count" },
               ]}
               value={by}
-              onChange={setBy}
+              onChange={(value) => {
+                setPicked(null);
+                setBy(value);
+              }}
             />
             <Cell>
               {by === "size" ? (
-                <Stepper label={t("groups.bySize")} value={Math.min(size, Math.max(2, total))} min={2} max={Math.max(2, total)} onChange={setSize} />
+                <Stepper label={t("groups.maxSize")} value={Math.min(size, Math.max(2, total))} min={2} max={Math.max(2, total)} onChange={setSize} />
               ) : (
                 <Stepper label={t("groups.byCount")} value={Math.min(count, Math.max(1, total))} min={1} max={Math.max(1, total)} onChange={setCount} />
               )}
@@ -80,23 +107,50 @@ export default function GroupsScreen() {
                 {t(plural(left, "groups.absentOut_one", "groups.absentOut_other"), { n: left })}
               </Text>
             ) : null}
+            {total > 1 ? (
+              <Text className="ml-inset text-[15px] text-muted-foreground">
+                {selected ? t("groups.moveHintPicked", { name: rows.get(selected)?.student.name ?? "" }) : t("groups.moveHint")}
+              </Text>
+            ) : null}
           </View>
+        }
+        ListFooterComponent={
+          selected && groups[from].length > 1 ? (
+            <Button variant="ghost" onPress={() => arrange(moveStudent(groups, selected, groups.length))}>
+              {t("groups.newGroup")}
+            </Button>
+          ) : undefined
         }
         ListEmptyComponent={<Text className="pt-group text-center text-[15px] text-muted-foreground">{t("groups.empty")}</Text>}
         renderItem={({ item, index }) => (
-          <View className="gap-stack rounded-card bg-card p-inset">
-            <Text accessibilityRole="header" className="text-[13px] font-semibold text-muted-foreground">
+          <View className="rounded-card bg-card p-stack">
+            <Text accessibilityRole="header" className="px-stack pb-inline pt-stack text-[13px] font-semibold text-muted-foreground">
               {t("groups.group", { n: index + 1 })}
             </Text>
             {item.map((id) => {
               const row = rows.get(id);
               return row ? (
-                <View key={id} className="flex-row items-center gap-item">
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("groups.studentLabel", { name: row.student.name, n: index + 1 })}
+                  aria-selected={id === selected}
+                  onPress={() => onStudent(id, index)}
+                  className={cn(
+                    "min-h-[44px] flex-row items-center gap-item rounded-control px-stack active:bg-secondary",
+                    id === selected && "bg-primary/15 active:bg-primary/20",
+                  )}
+                >
                   <Token number={row.number} size={28} />
-                  <Text className="flex-1 text-[17px] text-foreground">{row.student.name}</Text>
-                </View>
+                  <Text className={cn("flex-1 text-[17px] text-foreground", id === selected && "font-semibold")}>{row.student.name}</Text>
+                </Pressable>
               ) : null;
             })}
+            {selected && index !== from ? (
+              <Button variant="tinted" className="mt-stack" onPress={() => arrange(moveStudent(groups, selected, index))}>
+                {t("groups.moveHere")}
+              </Button>
+            ) : null}
           </View>
         )}
       />
@@ -106,6 +160,7 @@ export default function GroupsScreen() {
             className="min-h-[52px]"
             onPress={() => {
               impact();
+              setPicked(null);
               setShuffles((x) => x + 1);
             }}
           >

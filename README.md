@@ -21,6 +21,7 @@ Funziona su telefoni e tablet Android e su iPhone, **senza internet**: classi, s
 ### Estrazione
 - Estrae uno o più studenti da una lista (una classe, oppure una classe e una materia).
 - Ogni studente estratto si può **salvare** come chiamato, **sostituire**, segnare **assente** o **giustificare**.
+- Uno studente si può **escludere sempre da un giro** (per esempio perché ha un'interrogazione programmata): in quel giro non viene mai estratto, finché non lo si riammette.
 - **Volontari**: se uno studente si offre, la chiamata si registra senza sorteggio e compare nello storico come «Volontario».
 - Le azioni di tutti i giorni si annullano con un tocco.
 
@@ -38,7 +39,7 @@ Le regole valgono per tutta l'app, e si possono cambiare per una singola classe 
 - **giustifiche**: quante ne ha ogni studente in quella lista. Chi si giustifica non viene estratto per tutto il giorno.
 
 ### Gruppi casuali
-Divide la lista in gruppi a sorte, scegliendo quanti studenti per gruppo o quanti gruppi. Gli assenti di oggi restano fuori, e nessuno resta da solo.
+Divide la lista in gruppi a sorte, scegliendo il numero massimo di studenti per gruppo o quanti gruppi. Se gli studenti non bastano a riempirli, alcuni gruppi sono più piccoli. Gli assenti di oggi restano fuori. I gruppi si possono poi sistemare a mano: si tocca uno studente e lo si sposta in un altro gruppo, in uno nuovo, o lo si scambia con un compagno.
 
 ### Storico
 - **Registro** di tutte le chiamate, giorno per giorno.

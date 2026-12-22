@@ -50,6 +50,7 @@ function drawInput(s: AppState, key: string, now: number) {
     rules: poolRules(s, key),
     cycle: cycleState(cycle),
     resets: cycle.resets,
+    excluded: cycle.excluded,
     now,
     nextCycleNumber: cycles.nextCycleNumber(pool, history),
   };
@@ -178,6 +179,18 @@ export function resetStudent(key: string, studentId: string) {
   commit({ ...s, pools: { ...s.pools, [key]: { ...pool, cycles: rounds } } });
 }
 
+/**
+ * Leaves a student out of the round in use for good, or lets them back in. A student left out while waiting
+ * on the board leaves it.
+ */
+export function toggleExcluded(key: string, studentId: string) {
+  const { s } = open(key);
+  const pool = s.pools[key];
+  const out = !(cycles.currentCycle(pool).excluded ?? []).includes(studentId);
+  const next = { ...s, pools: { ...s.pools, [key]: cycles.setExcluded(pool, pool.current, studentId, out) } };
+  commit(out && s.staging?.poolKey === key ? dropSlot(next, studentId, true) : next);
+}
+
 type DayMark = "ABSENT" | "JUSTIFIED";
 
 function marksToday(s: AppState, key: string, studentId: string, mark: DayMark, now: number): ExtractionHistoryEntity[] {
@@ -266,7 +279,7 @@ function changeRounds(key: string, change: (input: RoundChange) => PoolState, ke
 
 /** Starts a new active round next to the others and puts it in use. Returns its number. */
 export function startCycle(key: string, name?: string): number {
-  return changeRounds(key, ({ pool, history, now }) => cycles.startCycle(pool, history, now, name));
+  return changeRounds(key, ({ pool, history, now }) => cycles.startCycle(pool, history, now, { name }));
 }
 
 /** Puts another active round in use. */

@@ -57,6 +57,7 @@ const cycleSchema = z.object({
   startedAt: z.number(),
   resets: resetsSchema,
   closedAt: z.number().nullable(),
+  excluded: z.array(z.string()).optional(),
 });
 
 // Data saved when a list had one round in progress and, at most, a list of closed ones.

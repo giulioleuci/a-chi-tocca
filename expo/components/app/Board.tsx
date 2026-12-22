@@ -33,7 +33,7 @@ export function Board({ picker, cycles, view, staged, rolling, topInset, onSave,
   const c = useThemeColors();
   const { t } = useTranslation();
   const now = Date.now();
-  const total = view?.rows.length ?? 0;
+  const total = view?.total ?? 0;
   const chalk = { fontFamily: chalkFont, color: c.chalk } as const;
 
   return (
@@ -121,7 +121,7 @@ export function Board({ picker, cycles, view, staged, rolling, topInset, onSave,
             </View>
           ) : (
             <Text accessibilityRole="header" style={{ ...chalk, fontSize: 34, lineHeight: 64 }}>
-              {view && total === 0 ? t("draw.emptyList") : t("draw.prompt")}
+              {view && view.rows.length === 0 ? t("draw.emptyList") : t("draw.prompt")}
             </Text>
           )}
         </View>

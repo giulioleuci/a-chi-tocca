@@ -271,5 +271,18 @@
   "groups.absentOut_one": "1 assente di oggi lasciato fuori",
   "groups.absentOut_other": "{{n}} assenti di oggi lasciati fuori",
   "groups.empty": "Non ci sono studenti presenti in questa lista.",
-  "groups.notFound": "Questa lista non c'è più"
+  "groups.notFound": "Questa lista non c'è più",
+  "draw.excluded": "Esclusi da questo giro",
+  "student.state.excluded": "Escluso da questo giro",
+  "student.exclude": "Escludi sempre da questo giro",
+  "student.include": "Riammetti in questo giro",
+  "toast.excluded": "{{name}} escluso da {{cycle}}",
+  "toast.included": "{{name}} riammesso in {{cycle}}",
+  "cycles.excluded": "Esclusi da questo giro: {{names}}",
+  "groups.maxSize": "Massimo per gruppo",
+  "groups.moveHint": "Tocca uno studente per spostarlo.",
+  "groups.moveHintPicked": "Tocca un altro studente per scambiarli, oppure scegli il gruppo in cui spostare {{name}}.",
+  "groups.moveHere": "Sposta qui",
+  "groups.newGroup": "Sposta in un nuovo gruppo",
+  "groups.studentLabel": "{{name}}, gruppo {{n}}"
 }

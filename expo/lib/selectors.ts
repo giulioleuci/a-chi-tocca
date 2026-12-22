@@ -104,6 +104,8 @@ export interface PoolView {
   /** The round in use. */
   cycle: Cycle;
   rows: PoolRow[];
+  /** Students who take part in the round: everyone but those left out of it. */
+  total: number;
   /** Students whose round is done. */
   done: number;
   /** Students called today, in the order they were called. */
@@ -123,10 +125,12 @@ export function poolView(state: AppState, key: string, now: number): PoolView | 
     rules,
     cycle: cycleState(cycle),
     resets: cycle.resets,
+    excluded: cycle.excluded,
     now,
   });
   const numbers = registerNumbers(state, info.classId);
   const rows = members.map((student, i) => ({ student, number: numbers.get(student.id) ?? i + 1, status: statuses[i] }));
+  const taking = rows.filter((r) => r.status.state !== "excluded");
   const today = dayIndex(now);
   const calledToday = history
     .filter((r) => r.status === "CONFIRMED" && dayIndex(r.timestamp) === today)
@@ -145,7 +149,8 @@ export function poolView(state: AppState, key: string, now: number): PoolView | 
     rules,
     cycle,
     rows,
-    done: rows.filter((r) => r.status.callsInCycle >= rules.callsPerCycle).length,
+    total: taking.length,
+    done: taking.filter((r) => r.status.callsInCycle >= rules.callsPerCycle).length,
     today: todayRows,
   };
 }

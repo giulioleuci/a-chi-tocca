@@ -8,7 +8,8 @@ export function dayIndex(timestamp: number): number {
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
 }
 
-export type StudentState = "eligible" | "completed" | "cooldown" | "consecutive" | "absent" | "justified";
+/** excluded: left out of this round for good, so never drawn in it. */
+export type StudentState = "eligible" | "completed" | "cooldown" | "consecutive" | "absent" | "justified" | "excluded";
 
 export interface StudentStatus {
   studentId: string;
@@ -35,6 +36,8 @@ export interface PoolInput {
   rules: RuleConfig;
   cycle: CycleState;
   resets: Readonly<Record<string, number>>;
+  /** Students left out of the round for good. */
+  excluded?: readonly string[];
   now: number;
   /** The number a new round takes; it skips the numbers of closed rounds. Defaults to the next one. */
   nextCycleNumber?: number;
@@ -82,6 +85,7 @@ export function resolveCycle(
 export function computeStatuses(input: PoolInput): StudentStatus[] {
   const { rules, cycle, now } = input;
   const today = dayIndex(now);
+  const excluded = new Set(input.excluded ?? []);
   const byStudent = new Map<string, ExtractionHistoryEntity[]>();
   for (const record of input.history) {
     const list = byStudent.get(record.studentId);
@@ -117,7 +121,10 @@ export function computeStatuses(input: PoolInput): StudentStatus[] {
       rules.absencesAffectCooldown && lastAbsentAt !== null ? Math.max(lastAbsentAt, lastCalledAt ?? 0) : lastCalledAt;
     let state: StudentState = "eligible";
     let availableOn: number | null = null;
-    if (lastJustifiedAt !== null && dayIndex(lastJustifiedAt) === today) {
+    if (excluded.has(studentId)) {
+      // Out of the round whatever else is true: neither free nor paused, so no draw can reach them.
+      state = "excluded";
+    } else if (lastJustifiedAt !== null && dayIndex(lastJustifiedAt) === today) {
       // A justification always holds for the whole day, in every round of the list.
       state = "justified";
       availableOn = today + 1;

@@ -146,6 +146,7 @@ export default function DrawScreen() {
         { title: t("draw.paused"), rows: view.rows.filter((r) => r.status.state === "cooldown" || r.status.state === "consecutive") },
         { title: t("draw.absentToday"), rows: view.rows.filter((r) => r.status.state === "absent") },
         { title: t("draw.justifiedToday"), rows: view.rows.filter((r) => r.status.state === "justified") },
+        { title: t("draw.excluded"), rows: view.rows.filter((r) => r.status.state === "excluded") },
         { title: t("draw.called"), rows: view.rows.filter((r) => r.status.state === "completed"), done: true },
       ].filter((g) => g.rows.length > 0)
     : [];

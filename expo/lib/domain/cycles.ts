@@ -3,8 +3,20 @@ import type { Cycle, ExtractionHistoryEntity, PoolState } from "./types";
 
 type History = readonly ExtractionHistoryEntity[];
 
-function fresh(cycleNumber: number, now: number, name?: string): Cycle {
-  return { cycleNumber, ...(name ? { name } : null), startedAt: now, resets: {}, closedAt: null };
+/** What a round hands to the one that follows it: its name and the students left out of it. */
+type Inherited = Pick<Cycle, "name" | "excluded">;
+
+function fresh(cycleNumber: number, now: number, from: Inherited = {}): Cycle {
+  const name = from.name?.trim();
+  const excluded = from.excluded ?? [];
+  return {
+    cycleNumber,
+    ...(name ? { name } : null),
+    startedAt: now,
+    resets: {},
+    closedAt: null,
+    ...(excluded.length > 0 ? { excluded } : null),
+  };
 }
 
 const isActive = (cycle: Cycle) => cycle.closedAt === null;
@@ -30,17 +42,17 @@ export function nextCycleNumber(pool: PoolState, history: History): number {
 
 /**
  * Makes sure the round in use is an active one: otherwise the latest active round takes its place, and when
- * none is left a new one starts (called `name`, if given).
+ * none is left a new one starts (taking over what `from` hands on, if given).
  */
-export function ensureActive(pool: PoolState, history: History, now: number, name?: string): PoolState {
+export function ensureActive(pool: PoolState, history: History, now: number, from?: Inherited): PoolState {
   if (pool.cycles.some((c) => c.cycleNumber === pool.current && isActive(c))) return pool;
   const latest = pool.cycles.filter(isActive).sort((a, b) => b.cycleNumber - a.cycleNumber)[0];
-  return latest ? { ...pool, current: latest.cycleNumber } : startCycle(pool, history, now, name);
+  return latest ? { ...pool, current: latest.cycleNumber } : startCycle(pool, history, now, from);
 }
 
 /** Adds a new active round and puts it in use; the others stay as they are. */
-export function startCycle(pool: PoolState, history: History, now: number, name?: string): PoolState {
-  const cycle = fresh(nextCycleNumber(pool, history), now, name?.trim());
+export function startCycle(pool: PoolState, history: History, now: number, from?: Inherited): PoolState {
+  const cycle = fresh(nextCycleNumber(pool, history), now, from);
   return { current: cycle.cycleNumber, cycles: [...pool.cycles, cycle] };
 }
 
@@ -51,18 +63,27 @@ export function selectCycle(pool: PoolState, cycleNumber: number): PoolState {
 
 /**
  * Closes a round: it stays in the log and can be reopened. When it was the one in use, another active round
- * takes over; the last active round is followed by a new one with the same name.
+ * takes over; the last active round is followed by a new one with the same name and the same students left out.
  */
 export function closeCycle(pool: PoolState, cycleNumber: number, history: History, now: number): PoolState {
   const closing = pool.cycles.find((c) => c.cycleNumber === cycleNumber);
   if (!closing || !isActive(closing)) return pool;
-  return ensureActive(patch(pool, cycleNumber, (c) => ({ ...c, closedAt: now })), history, now, closing.name);
+  return ensureActive(patch(pool, cycleNumber, (c) => ({ ...c, closedAt: now })), history, now, closing);
 }
 
-/** Closes the round in use and starts its follow-up, with the same name: everyone is to call again. */
+/** Closes the round in use and starts its follow-up, with the same name and the same students left out. */
 export function succeedCycle(pool: PoolState, history: History, now: number): PoolState {
-  const { cycleNumber, name } = currentCycle(pool);
-  return startCycle(patch(pool, cycleNumber, (c) => ({ ...c, closedAt: now })), history, now, name);
+  const closing = currentCycle(pool);
+  return startCycle(patch(pool, closing.cycleNumber, (c) => ({ ...c, closedAt: now })), history, now, closing);
+}
+
+/** Leaves a student out of a round for good, or lets them back in. */
+export function setExcluded(pool: PoolState, cycleNumber: number, studentId: string, out: boolean): PoolState {
+  return patch(pool, cycleNumber, ({ excluded = [], ...rest }) => {
+    const next = excluded.filter((id) => id !== studentId);
+    if (out) next.push(studentId);
+    return next.length > 0 ? { ...rest, excluded: next } : rest;
+  });
 }
 
 /** Makes a closed round active again, with its calls, and puts it in use. The other active rounds stay active. */
@@ -113,6 +134,8 @@ export interface CycleSummary {
   calls: number;
   firstCallAt: number | null;
   lastCallAt: number | null;
+  /** Students left out of the round for good. */
+  excluded: string[];
 }
 
 /** Every round of a list: the active ones first, then the closed ones, each group from the latest. */
@@ -130,6 +153,7 @@ export function listCycles(pool: PoolState, history: History): CycleSummary[] {
         calls: calls.length,
         firstCallAt: calls.length > 0 ? Math.min(...calls) : null,
         lastCallAt: calls.length > 0 ? Math.max(...calls) : null,
+        excluded: cycle.excluded ?? [],
       };
     });
 }

@@ -71,6 +71,8 @@ export interface Cycle {
   resets: Record<string, number>;
   /** Null while the round is active. */
   closedAt: number | null;
+  /** Students left out of this round for good: never drawn in it, until the teacher lets them back in. */
+  excluded?: string[];
 }
 
 export interface PoolState {

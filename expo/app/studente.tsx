@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { formatDay, formatDayIndex } from "@/lib/dates";
 import { canJustify } from "@/lib/domain/extraction";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
+import { cycleTitle } from "@/lib/log";
 import { poolLabel, poolView } from "@/lib/selectors";
 import {
   isAbsentToday,
@@ -17,6 +18,7 @@ import {
   markVolunteer,
   resetStudent,
   toggleAbsentToday,
+  toggleExcluded,
   toggleJustifiedToday,
   unmarkCalled,
   useAppState,
@@ -46,8 +48,11 @@ export default function StudentSheet() {
   const absent = isAbsentToday(state, pool, student.id, now);
   const justified = isJustifiedToday(state, pool, student.id, now);
   const justifications = view.rules.maxJustifications;
+  const excluded = status.state === "excluded";
   const stateText =
-    status.state === "eligible"
+    excluded
+      ? t("student.state.excluded")
+      : status.state === "eligible"
       ? t("student.state.eligible")
       : status.state === "completed"
         ? t("student.state.completed")
@@ -58,7 +63,7 @@ export default function StudentSheet() {
           : t("student.state.paused", { when: status.availableOn === null ? "" : formatDayIndex(status.availableOn, now) });
 
   const run = (action: () => void, message: TranslationKey) => {
-    undoable(action, () => t(message, { name: student.name }));
+    undoable(action, () => t(message, { name: student.name, cycle: cycleTitle(view.cycle) }));
     router.back();
   };
 
@@ -96,10 +101,10 @@ export default function StudentSheet() {
       </View>
 
       <View className="mt-stack gap-stack">
-        {status.callsInCycle < max ? (
+        {!excluded && status.callsInCycle < max ? (
           <Button onPress={() => run(() => markCalled(pool, student.id), "toast.marked")}>{t("student.mark")}</Button>
         ) : null}
-        {status.callsInCycle < max ? (
+        {!excluded && status.callsInCycle < max ? (
           <Button variant="tinted" onPress={() => run(() => markVolunteer(pool, student.id), "toast.volunteer")}>
             {t("student.volunteer")}
           </Button>
@@ -128,6 +133,9 @@ export default function StudentSheet() {
             {justified ? t("student.unjustify") : t("student.justify")}
           </Button>
         ) : null}
+        <Button variant="tinted" onPress={() => run(() => toggleExcluded(pool, student.id), excluded ? "toast.included" : "toast.excluded")}>
+          {excluded ? t("student.include") : t("student.exclude")}
+        </Button>
       </View>
     </SheetScreen>
   );
