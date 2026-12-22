@@ -88,6 +88,16 @@ bun run android    # apre l'app su un emulatore o un telefono Android
 bun test           # test delle regole
 ```
 
+### Controlli automatici
+
+Prima di ogni commit un hook di git esegue lint, controllo dei tipi e test. Si attiva una volta, dopo il clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Su GitHub gli stessi controlli, più la compilazione del pacchetto Android, girano a ogni pull request e a ogni push su `main`.
+
 ---
 
 Progetto costruito con [Lovable](https://lovable.dev).
